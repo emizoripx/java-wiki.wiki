@@ -40,6 +40,7 @@ public record CategoryRecord( int categoryId, String name) {
 
 
 # Interfaz Queue
+[Ejemplos](https://github.com/emizoripx/java-wiki/tree/master/java-queue-deque)
 
 - Una cola es una estructura de datos abstractos lineales con el orden particular de realizar operaciones: primero en entrar, primero en salir (FIFO).
 
@@ -144,7 +145,6 @@ Los elementos de la cola de prioridad se ordenan según el orden natural o media
 ```java
 PriorityQueue<E> pq = nueva PriorityQueue<E>();
 ```
-
 
   ## Section 3
   <details>
