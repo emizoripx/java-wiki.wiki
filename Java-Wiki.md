@@ -3,7 +3,7 @@
   
   ## Table of Contents
   - [Section 1](#section-1)
-  - [Interfaz Queue - Deque - PriorityQueue](#interfaz-queue)
+  - [Interfaz Queue](#interfaz-queue)
   - [Interfaz Deque](#interfaz-deque)
   - [Interfaz PriorityQueue](#interfaz-priorityqueue)
   - [Section 3](#section-3)
