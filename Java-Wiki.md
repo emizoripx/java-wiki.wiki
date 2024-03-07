@@ -1,6 +1,4 @@
-<details>
-  <summary>Documentation Menu</summary>
-  
+
   ## Table of Contents
   - [Java Records](#java-records)
   - [Interfaz Queue](#interfaz-queue)
@@ -161,4 +159,4 @@ PriorityQueue<E> pq = nueva PriorityQueue<E>();
 
   ### Subsection 3.2
   This is the content of subsection 3.2 under section 3.
-</details>
+
