@@ -7,6 +7,7 @@
   - [Section 3](#section-3)
 
 # Java Records
+[Ejemplos](https://github.com/emizoripx/java-wiki/tree/master/java-records)
 
 ## ¿Qué son los Java Records?
 
