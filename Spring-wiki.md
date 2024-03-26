@@ -287,6 +287,7 @@ En primer lugar, Spring Gateway actúa como un enrutador inverso, lo que signifi
 Los componentes principales de Spring Cloud Gateway son:
 
 **- Route**: es un componente importante en Spring Cloud Gateway. Consiste en el ID, URI de destino, predicados y filtros.
+
 **- Predicate**: es lo mismo que el predicado de función de Java 8. Un Predicate simplemente evalúa la entrada frente a una condición definida por el Predicate y devuelve `true` si se cumple la condición. Aquí el predicate se utiliza para hacer coincidir las solicitudes HTTP. Un Route coincide si el predicate devuelve verdadero.
 
 **- Filter Chain**: es una serie de filtros que se aplican a las solicitudes y respuestas entrantes. Se puede utilizar para diversos fines, como autenticación, solicitudes o transformación de respuestas, y muchos más.
