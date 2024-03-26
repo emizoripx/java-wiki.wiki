@@ -1,5 +1,6 @@
   ## Table of Contents
   - [Spring Cloud OpenFeign](#spring-cloud-openfeign)
+  - [Spring Cloud Gateway](#spring-cloud-gateway)
 
 # Spring Cloud OpenFeign
 
@@ -276,3 +277,504 @@ Luego, como hicimos anteriormente, tenemos que reemplazar el ErrorDecoder predet
     }
 
 ```
+
+# Spring Cloud Gateway
+
+Spring Gateway es un componente esencial en la arquitectura de microservicios, diseñado para proporcionar una capa de enrutamiento y filtrado en una aplicación basada en Spring. Actúa como un punto de entrada único para las solicitudes externas y permite dirigir el tráfico a servicios específicos en función de criterios predefinidos. Veamos en detalle cómo funciona Spring Gateway y los conceptos clave asociados a él.
+
+En primer lugar, Spring Gateway actúa como un enrutador inverso, lo que significa que recibe todas las solicitudes de los clientes y las dirige a los servicios correspondientes basándose en reglas de enrutamiento configuradas. Esto permite una mayor flexibilidad y modularidad en la arquitectura de microservicios, ya que se pueden agregar, eliminar o actualizar servicios sin afectar directamente a los clientes.
+
+Los componentes principales de Spring Cloud Gateway son:
+
+**- Route**: es un componente importante en Spring Cloud Gateway. Consiste en el ID, URI de destino, predicados y filtros.
+**- Predicate**: es lo mismo que el predicado de función de Java 8. Un Predicate simplemente evalúa la entrada frente a una condición definida por el Predicate y devuelve `true` si se cumple la condición. Aquí el predicate se utiliza para hacer coincidir las solicitudes HTTP. Un Route coincide si el predicate devuelve verdadero.
+**- Filter Chain**: es una serie de filtros que se aplican a las solicitudes y respuestas entrantes. Se puede utilizar para diversos fines, como autenticación, solicitudes o transformación de respuestas, y muchos más.
+
+![https://media.geeksforgeeks.org/wp-content/uploads/20230515200450/Android-amia-client-API-gateway-microservice-01.webp](https://media.geeksforgeeks.org/wp-content/uploads/20230515200450/Android-amia-client-API-gateway-microservice-01.webp)
+
+A continuación, vamos a explorar tres conceptos fundamentales en Spring Gateway: rutas (routes), predicados (predicates) y filtros (filters).
+
+## Routes
+
+**Rutas (Routes):**
+Las rutas definen cómo se debe enrutar una solicitud entrante hacia un servicio específico. Cada ruta está asociada a un servicio de backend y puede incluir condiciones y transformaciones. Puedes configurar múltiples rutas en Spring Gateway para manejar diferentes tipos de solicitudes. A continuación, se muestra un ejemplo de configuración de ruta en el archivo `application.yml` para redirigir las solicitudes `/api/users` a un servicio de backend en `https://jsonplaceholder.typicode.com/users`:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: users_route
+          uri: https://jsonplaceholder.typicode.com/users
+          predicates:
+            - Path=/api/users/**
+```
+
+En este ejemplo, hemos definido una ruta llamada `users_route` que redirige todas las solicitudes que coincidan con el patrón `/api/users/**` al servicio de backend en `https://jsonplaceholder.typicode.com/users`. El predicado `Path` se utiliza para evaluar si la solicitud coincide con la ruta especificada.
+
+### Configuración de Routes en Java:
+
+
+```java
+@Configuration
+public class GatewayConfig {
+
+  @Bean
+  public RouteLocator customRouteLocator(RouteLocatorBuilder builder) {
+    return builder.routes()
+      .route("json_placeholder", r -> r.path("/api/users/**")
+        .uri("https://jsonplaceholder.typicode.com/users"))
+      .route("api_route", r -> r.path("/api/**")
+        .filters(f -> f.stripPrefix(1))
+        .uri("lb://api-service"))
+      .build();
+  }
+}
+```
+
+En este ejemplo, se utiliza la clase `RouteLocatorBuilder` para crear un `RouteLocator` personalizado. Las rutas se definen utilizando el método `route()`. Puedes especificar un predicado utilizando el método `path()` y luego configurar el destino o servicio backend utilizando el método `uri()`. También puedes agregar filters utilizando el método `filters()`.
+
+## Predicates
+
+**Predicados (Predicates):**
+Los predicados son condiciones lógicas que se aplican a una solicitud entrante para determinar si debe ser enrutada a una ruta específica. Spring Gateway proporciona una variedad de predicados de fábrica listos para usar que se pueden combinar para crear reglas de enrutamiento más complejas. A continuación, se muestra un ejemplo de configuración de predicado en el archivo `application.yml` para enrutar las solicitudes solo si el encabezado `X-Custom-Header` está presente:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: custom_header_route
+          uri: https://jsonplaceholder.typicode.com
+          predicates:
+            - Header=X-Custom-Header, \w+
+```
+
+En este ejemplo, hemos definido una ruta sin una ruta específica (`uri` está configurado a nivel de ruta) y hemos aplicado un predicado `Header` para verificar si el encabezado `X-Custom-Header` contiene un valor alfanumérico. Solo si el predicado se cumple, la solicitud se enruta a la ruta correspondiente.
+
+Estos son ejemplos adicionales de los predicates disponibles en Spring Gateway.
+
+1. Predicate: `Before`
+
+Este predicate permite enrutar solicitudes que ocurran antes de una fecha y hora específica. A continuación, se muestra un ejemplo de configuración para enrutar solicitudes que ocurran antes del 1 de enero de 2025 a una ruta específica:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: before_predicate_route
+          uri: https://jsonplaceholder.typicode.com
+          predicates:
+            - Before=2025-01-01T00:00:00+00:00
+```
+
+2. Predicate: `After`
+
+Este predicate permite enrutar solicitudes que ocurran después de una fecha y hora específica. A continuación, se muestra un ejemplo de configuración para enrutar solicitudes que ocurran después del 1 de enero de 2025 a una ruta específica:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: after_predicate_route
+          uri: https://jsonplaceholder.typicode.com
+          predicates:
+            - After=2025-01-01T00:00:00+00:00
+```
+
+3. Predicate: `Between`
+
+Este predicate permite enrutar solicitudes que ocurran dentro de un rango de fechas y horas específico. A continuación, se muestra un ejemplo de configuración para enrutar solicitudes que ocurran entre el 1 de enero de 2025 y el 31 de diciembre de 2025 a una ruta específica:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: between_predicate_route
+          uri: https://jsonplaceholder.typicode.com
+          predicates:
+            - Between=2025-01-01T00:00:00+00:00, 2025-12-31T23:59:59+00:00
+```
+
+4. Predicate: `Method`
+
+Este predicate permite enrutar solicitudes basándose en el método HTTP utilizado, como GET, POST, PUT, DELETE, etc. A continuación, se muestra un ejemplo de configuración para enrutar solicitudes GET a una ruta específica:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: method_predicate_route
+          uri: https://jsonplaceholder.typicode.com
+          predicates:
+            - Method=GET
+```
+
+5. Predicate: `Header`
+
+Este predicate permite enrutar solicitudes basándose en el contenido de un encabezado HTTP específico. A continuación, se muestra un ejemplo de configuración para enrutar solicitudes que contengan el encabezado `Content-Type` con el valor `application/json`:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: header_predicate_route
+          uri: https://jsonplaceholder.typicode.com
+          predicates:
+            - Header=Content-Type, application/json
+```
+
+6. Predicate: `Path`
+
+Este predicate permite enrutar solicitudes basándose en la ruta de la URL. A continuación, se muestra un ejemplo de configuración para enrutar solicitudes que coincidan con el patrón `/api/users/**` a una ruta específica:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: path_predicate_route
+          uri: https://jsonplaceholder.typicode.com
+          predicates:
+            - Path=/api/users/**
+```
+
+7. Predicate: `Host`
+
+Este predicate permite enrutar solicitudes basándose en el nombre de host de la URL. A continuación, se muestra un ejemplo de configuración para enrutar solicitudes que se dirijan a `example.com` a una ruta específica:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: host_predicate_route
+          uri: https://jsonplaceholder.typicode.com
+          predicates:
+            - Host=example.com
+```
+
+8. Predicate: `Query`
+
+Este predicate permite enrutar solicitudes basándose en los parámetros de consulta (query parameters) de la URL. A continuación, se muestra un ejemplo de configuración para enrutar solicitudes que contengan el parámetro de consulta `category` con el valor `books`:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: query_predicate_route
+          uri: https://jsonplaceholder.typicode.com
+          predicates:
+            - Query=category, books
+```
+
+Estos ejemplos amplían la variedad de predicates disponibles en Spring Gateway. 
+
+### Configuración de Predicates en Java:
+
+```java
+@Configuration
+public class GatewayConfig {
+
+  @Bean
+  public RouteLocator customRouteLocator(RouteLocatorBuilder builder) {
+    return builder.routes()
+      .route("example_route", r -> r.path("/api/users")
+        .and().method(HttpMethod.GET)
+        .filters(f -> f.stripPrefix(1))
+        .uri("https://jsonplaceholder.typicode.com"))
+      .build();
+  }
+}
+```
+
+En este ejemplo, se utiliza el método `and()` para combinar múltiples predicados. En este caso, se utiliza el predicado `path()` para que la ruta coincida con `/api/users` y el predicado `method()` para que solo coincida con solicitudes GET.
+
+## Filters
+
+**Filtros (Filters):**
+Los filtros permiten realizar transformaciones o aplicar lógica adicional a una solicitud o respuesta antes o después de que se enrute a un servicio backend. Spring Gateway ofrece una variedad de filtros de fábrica que se pueden utilizar para modificar o inspeccionar las solicitudes y respuestas. A continuación, se muestra un ejemplo de configuración de filtro en el archivo `application.yml` para agregar un encabezado personalizado a la solicitud antes de que se enrute al servicio backend:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: custom_header_filter_route
+          uri: https://jsonplaceholder.typicode.com
+          filters:
+            - AddRequestHeader=X-Custom-Header, Custom-Value
+```
+
+En este ejemplo, hemos definido una ruta sin una ruta específica y hemos aplicado un filtro `AddRequestHeader` para agregar el encabezado `X-Custom-Header` con el valor `Custom-Value` a la solicitud antes de que se envíe al servicio backend.
+
+Estos son ejemplos adicionales de los filters disponibles en Spring Gateway:
+
+1. Filter: `AddRequestHeader`
+
+Este filter permite agregar un encabezado personalizado a una solicitud antes de que se enrute al servicio backend. A continuación, se muestra un ejemplo de configuración para agregar el encabezado `X-Custom-Header` con el valor `Custom-Value` a la solicitud:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: add_request_header_filter_route
+          uri: https://jsonplaceholder.typicode.com
+          filters:
+            - AddRequestHeader=X-Custom-Header, Custom-Value
+```
+
+2. Filter: `AddRequestParameter`
+
+Este filter permite agregar un parámetro de solicitud personalizado a una solicitud antes de que se enrute al servicio backend. A continuación, se muestra un ejemplo de configuración para agregar el parámetro `token` con el valor `abc123` a la solicitud:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: add_request_parameter_filter_route
+          uri: https://jsonplaceholder.typicode.com
+          filters:
+            - AddRequestParameter=token, abc123
+```
+
+3. Filter: `AddResponseHeader`
+
+Este filter permite agregar un encabezado personalizado a la respuesta del servicio backend antes de que se envíe al cliente. A continuación, se muestra un ejemplo de configuración para agregar el encabezado `X-Custom-Header` con el valor `Custom-Value` a la respuesta:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: add_response_header_filter_route
+          uri: https://jsonplaceholder.typicode.com
+          filters:
+            - AddResponseHeader=X-Custom-Header, Custom-Value
+```
+
+4. Filter: `MapRequestHeader`
+
+Este filter permite mapear un encabezado de solicitud existente a un nuevo valor antes de que se enrute al servicio backend. A continuación, se muestra un ejemplo de configuración para mapear el encabezado `Authorization` al encabezado `X-Auth-Token`:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: map_request_header_filter_route
+          uri: https://jsonplaceholder.typicode.com
+          filters:
+            - MapRequestHeader=Authorization, X-Auth-Token
+```
+
+5. Filter: `PrefixPath`
+
+Este filter permite agregar un prefijo a la ruta de la solicitud antes de que se enrute al servicio backend. A continuación, se muestra un ejemplo de configuración para agregar el prefijo `/api` a la ruta de la solicitud:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: prefix_path_filter_route
+          uri: https://jsonplaceholder.typicode.com
+          filters:
+            - PrefixPath=/api
+```
+
+6. Filter: `RedirectTo`
+
+Este filter permite redirigir una solicitud a una nueva ubicación o URL. A continuación, se muestra un ejemplo de configuración para redirigir la solicitud a `https://example.com`:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: redirect_to_filter_route
+          uri: https://jsonplaceholder.typicode.com
+          filters:
+            - RedirectTo=https://example.com
+```
+
+7. Filter: `RemoveRequestHeader`
+
+Este filter permite eliminar un encabezado de la solicitud antes de que se enrute al servicio backend. A continuación, se muestra un ejemplo de configuración para eliminar el encabezado `X-Custom-Header` de la solicitud:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: remove_request_header_filter_route
+          uri: https://jsonplaceholder.typicode.com
+          filters:
+            - RemoveRequestHeader=X-Custom-Header
+```
+
+8. Filter: `RemoveRequestParameter`
+
+Este filter permite eliminar un parámetro de la solicitud antes de que se enrute al servicio backend. A continuación, se muestra un ejemplo de configuración para eliminar el parámetro `token` de la solicitud:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: remove_request_parameter_filter_route
+          uri: https://jsonplaceholder.typicode.com
+          filters:
+            - RemoveRequestParameter=token
+```
+
+9. Filter: `RemoveResponseHeader`
+
+Este filter permite eliminar un encabezado de la respuesta del servicio backend antes de que se envíe al cliente. A continuación, se muestra un ejemplo de configuración para eliminar el encabezado `X-Custom-Header` de la respuesta:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: remove_response_header_filter_route
+          uri: https://jsonplaceholder.typicode.com
+          filters:
+            - RemoveResponseHeader=X-Custom-Header
+```
+
+Estos ejemplos amplían la variedad de filters disponibles en Spring Gateway. Puedes combinar y personalizar estos filters según tus necesidades para manipular y transformar solicitudes y respuestas en tu microservicio gateway.
+
+### Implementación de Filters en Java:
+
+```java
+@Component
+public class CustomFilter implements GlobalFilter, Ordered {
+
+  @Override
+  public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+    // Lógica del filtro aquí
+    return chain.filter(exchange);
+  }
+
+  @Override
+  public int getOrder() {
+    return Ordered.LOWEST_PRECEDENCE;
+  }
+}
+```
+
+En este ejemplo, se crea una clase de filtro personalizado que implementa la interfaz `GlobalFilter` y `Ordered`. Puedes implementar tu lógica de filtro dentro del método `filter()`. El método `getOrder()` especifica la prioridad del filtro.
+
+### Global Filter
+
+Un filtro global en Spring Gateway es un filtro que se aplica a todas las rutas o rutas seleccionadas en tu configuración de gateway. Puedes utilizar los filtros globales para aplicar lógica común a todas las solicitudes que pasan a través del gateway, como autenticación, logging, manipulación de encabezados, etc.
+
+Para agregar un filtro global en Spring Gateway, puedes seguir estos pasos:
+
+1. Crea una clase que implemente la interfaz `GlobalFilter` de Spring Cloud Gateway. Esta interfaz proporciona un método llamado `filter()` que se ejecuta para cada solicitud entrante.
+
+```java
+import org.springframework.cloud.gateway.filter.GlobalFilter;
+import org.springframework.stereotype.Component;
+import reactor.core.publisher.Mono;
+
+@Component
+public class CustomGlobalFilter implements GlobalFilter {
+  
+  @Override
+  public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+    // Lógica del filtro global
+    return chain.filter(exchange);
+  }
+}
+```
+
+2. Implementa la lógica del filtro dentro del método `filter()`. Puedes acceder a la solicitud entrante y la respuesta saliente a través del parámetro `ServerWebExchange`. Puedes realizar diversas operaciones, como modificar encabezados, autenticar la solicitud, agregar información de logging, etc.
+
+3. Utiliza la instancia `GatewayFilterChain` para continuar con el procesamiento de la solicitud. Llamar a `chain.filter(exchange)` permite que la solicitud continúe su flujo normal a través de los demás filtros y finalmente se enrute al servicio backend correspondiente.
+
+4. Registra la clase del filtro global en el contexto de Spring. Esto se puede hacer mediante la anotación `@Component` o utilizando las capacidades de configuración de Spring, como la clase `@Configuration`.
+
+Una vez que hayas agregado el filtro global, se aplicará a todas las solicitudes que pasen a través del gateway. Puedes agregar múltiples filtros globales para implementar diferentes lógicas en tu aplicación.
+
+Aquí hay un ejemplo adicional de un filtro global que agrega un encabezado personalizado a todas las solicitudes:
+
+```java
+import org.springframework.cloud.gateway.filter.GlobalFilter;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ServerWebExchange;
+import reactor.core.publisher.Mono;
+
+@Component
+@Order(1)
+public class CustomGlobalFilter implements GlobalFilter, Ordered {
+
+  @Override
+  public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+    exchange.getRequest().mutate().headers(httpHeaders -> httpHeaders.add("X-Custom-Header", "Custom-Value"));
+    return chain.filter(exchange);
+  }
+
+  @Override
+  public int getOrder() {
+    return Ordered.HIGHEST_PRECEDENCE;
+  }
+}
+```
+
+En este ejemplo, el filtro global implementa la interfaz `Ordered` y anota la clase con `@Order(1)` para establecer un orden específico de ejecución. El método `getOrder()` especifica la prioridad del filtro global. En este caso, se utiliza `Ordered.HIGHEST_PRECEDENCE` para que el filtro se ejecute antes que otros filtros.
+
+## Conclusión
+
+Con el uso de Routes, Predicates y Filters se puede gestionar el enrutamiento de peticiones para redireccionarlos a diferentes servicios externos. Aquí un ejemplo  de un archivo `application.yml` que incluye combinaciones de predicados y filtros:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: users_route
+          uri: https://example.com/users
+          predicates:
+            - Path=/api/users/**
+            - Method=GET
+          filters:
+            - RewritePath=/api/users/(?<segment>.*), /$\{segment}
+        - id: clients_route
+          uri: https://example3.com/api/clients
+          predicates:
+            - Path=/api/clients/**
+            - Host=example3.com
+            - Header=X-Custom-Header, SomeValue
+          filters:
+            - RewritePath=/api/clients/(?<segment>.*), /$\{segment}
+            - AddRequestHeader=X-Another-Header, AnotherValue
+        - id: reports_route
+          uri: https://example3.com/reports
+          predicates:
+            - Path=/reports/**
+            - Method=POST
+          filters:
+            - AddRequestHeader=X-Custom-Header, CustomValue
+            - SetPath=/new-path
+```
+
+En este ejemplo, se agregaron predicados de combinación como `Path`, `Method`, `Host` y `Header` en las rutas. También se agregó un filtros adicionales como `SetPath`:
+
+1. La ruta `users_route` coincide con el predicado `Path=/api/users/**` y `Method=GET`. Redirige las solicitudes a `https://example.com/users`. El filtro `RewritePath` se utiliza para modificar la ruta de la solicitud.
+
+2. La ruta `clients_route` coincide con los predicados `Path=/api/clients/**`, `Host=example3.com` y `Header=X-Custom-Header, SomeValue`. Redirige las solicitudes a `https://example3.com/api/clients`. Los filtros `RewritePath` y `AddRequestHeader` se utilizan para modificar la ruta de la solicitud y agregar una cabecera adicional.
+
+3. La ruta `reports_route` coincide con los predicados `Path=/reports/**` y `Method=POST`. Redirige las solicitudes a `https://example3.com/reports`. El filtro `AddRequestHeader` se utiliza para agregar una cabecera personalizada a la solicitud. Además, se utiliza el filtro `SetPath` para establecer una nueva ruta en la solicitud.
+
