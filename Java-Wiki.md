@@ -15,7 +15,10 @@ que permite recuperar ese valor utilizando la clave asociada.
 
 Al ser una interfaz no podemos crear objetos.
 
+[Ejemplos](https://github.com/emizoripx/java-wiki/tree/master/java/interface-map-e-implementaciones)
+
 Las implementaciones de la interfaz Map son: HashMap, EnumMap, TreeMap, LinkedHashMap entre otras.
+
 
 Ejemplo:
 
