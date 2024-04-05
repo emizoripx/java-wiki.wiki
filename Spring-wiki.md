@@ -4,6 +4,7 @@
   - [Spring Cloud OpenFeign](#spring-cloud-openfeign)
   - [Spring Cloud Config](#spring-cloud-config)
   - [Spring Cloud Gateway](#spring-cloud-gateway)
+  - [Componentes Programación Reactiva en WebFlux](#componentes-programacion-reactiva-webflux)
 
 # Estereotipos de Spring
 ## @Component
@@ -1849,4 +1850,257 @@ En este ejemplo, se agregaron predicados de combinación como `Path`, `Method`, 
 2. La ruta `clients_route` coincide con los predicados `Path=/api/clients/**`, `Host=example3.com` y `Header=X-Custom-Header, SomeValue`. Redirige las solicitudes a `https://example3.com/api/clients`. Los filtros `RewritePath` y `AddRequestHeader` se utilizan para modificar la ruta de la solicitud y agregar una cabecera adicional.
 
 3. La ruta `reports_route` coincide con los predicados `Path=/reports/**` y `Method=POST`. Redirige las solicitudes a `https://example3.com/reports`. El filtro `AddRequestHeader` se utiliza para agregar una cabecera personalizada a la solicitud. Además, se utiliza el filtro `SetPath` para establecer una nueva ruta en la solicitud.
+
+# Componentes Programación Reactiva en WebFlux
+
+Spring Webflux es un módulo web reactivo, totalmente sin bloqueo, que admite contrapresión de flujos reactivos y se ejecuta en servidores como netty, Undertow y contenedores Servlet 3.1+.
+
+La programación reactiva es un paradigma de la programación enfocado en el trabajo de datos finitos o infinitos de forma asíncrona.
+
+## Componentes
+
+Dentro de la programación reactiva en Spring WebFlux es importante conocer el funcionamiento de cuatro componentes principales:
+
+- **Publisher**
+- **Subscriber**
+- **Subscription**
+- **Processor**
+
+### Publisher
+
+Un Publisher es una interfaz que representa una fuente de datos reactiva. Es responsable de producir y emitir elementos a sus suscriptores. En Spring WebFlux, el tipo más común de Publisher es Flux, que emite una secuencia de elementos de manera asíncrona.
+
+Los Publishers son la fuente de datos en la programación reactiva. Emiten secuencias de elementos que pueden ser consumidos por los Subscribers. Los Publishers pueden ser creados a partir de diversos tipos de fuentes de datos, como listas, bases de datos, servicios web, eventos de GUI, entre otros. Proporcionan los datos de manera asíncrona y bajo demanda, lo que evita bloqueos y permite una gestión eficiente de la memoria.
+
+Ejemplo de un Publisher en Spring WebFlux utilizando Flux:
+
+```java
+Flux<Integer> numbers = Flux.just(1, 2, 3, 4, 5);
+```
+
+### Subscriber
+
+Un Subscriber es una interfaz que representa un consumidor de elementos emitidos por un Publisher. Es responsable de procesar los elementos recibidos, manejar errores y solicitar más elementos cuando sea necesario. En Spring WebFlux, los Subscriber se suscriben a un Publisher para recibir elementos.
+
+Los Subscribers son los consumidores de los datos emitidos por los Publishers y procesados por los Processors. Los Subscribers implementan los métodos `onSubscribe()`, `onNext()`, `onError()` y `onComplete()` para recibir y manejar los datos emitidos. Pueden realizar cualquier tipo de acción con los datos, como imprimirlos en consola, almacenarlos en una base de datos, enviarlos a través de una red, entre otros. Además, los Subscribers pueden solicitar más elementos al Publisher a través de la Subscription, lo que permite un control flexible del flujo de datos.
+
+Ejemplo de un Subscriber en Spring WebFlux utilizando Flux:
+
+```java
+Subscriber<Integer> subscriber = new Subscriber<Integer>() {
+    private Subscription subscription;
+
+    @Override
+    public void onSubscribe(Subscription subscription) {
+        this.subscription = subscription;
+        subscription.request(3); // Solicita los primeros 3 elementos
+    }
+
+    @Override
+    public void onNext(Integer number) {
+        System.out.println("Número recibido: " + number);
+    }
+
+    @Override
+    public void onError(Throwable t) {
+        System.err.println("Ocurrió un error: " + t.getMessage());
+    }
+
+    @Override
+    public void onComplete() {
+        System.out.println("Procesamiento completo");
+    }
+};
+
+numbers.subscribe(subscriber);
+```
+
+### Subscription
+
+Una Subscription es una interfaz que representa la conexión entre un Publisher y un Subscriber. El Subscriber utiliza la Subscription para solicitar más elementos al Publisher o cancelar la subscripción. En Spring WebFlux, la suscripción se establece automáticamente al llamar al método `subscribe()` en un Publisher.
+
+Las Subscriptions son los enlaces entre los Publishers y los Subscribers. Representan el contrato entre ambos y permiten establecer la comunicación y el flujo de datos. A través de las Subscriptions, los Subscribers pueden solicitar más elementos al Publisher, cancelar la suscripción en cualquier momento o realizar otras operaciones relacionadas con el flujo de datos.
+
+Ejemplo de Subscription en Spring WebFlux utilizando Flux:
+
+```java
+Flux<Integer> numbers = Flux.just(1, 2, 3, 4, 5);
+numbers.subscribe(
+    number -> System.out.println("Número recibido: " + number),
+    error -> System.err.println("Ocurrió un error: " + error.getMessage()),
+    () -> System.out.println("Procesamiento completo"),
+    subscription -> subscription.request(3) // Solicita los primeros 3 elementos
+);
+```
+
+### Processor
+Un Processor es una interfaz que combina la funcionalidad de un Publisher y un Subscriber. Actúa como un intermediario entre el Publisher y el Subscriber, permitiendo transformar o filtrar los elementos antes de que sean consumidos por el Subscriber. En Spring WebFlux, el tipo más común de Processor es FluxProcessor.
+
+Los Processors son componentes intermedios que reciben datos de los Publishers y los procesan antes de enviarlos a los Subscribers. Los Processors tienen la capacidad de aplicar transformaciones, filtrar elementos o realizar cualquier tipo de operación sobre los datos recibidos. También pueden actuar como un punto de control para el flujo de datos, permitiendo la suscripción de múltiples Subscribers y la propagación de los datos a través de múltiples hilos.
+
+Ejemplo de un Processor en Spring WebFlux utilizando FluxProcessor:
+
+```java
+FluxProcessor<Integer, Integer> processor = DirectProcessor.create();
+
+processor
+    .filter(number -> number % 2 == 0) // Filtra los números pares
+    .map(number -> number * 2) // Duplica los números filtrados
+    .subscribe(number -> System.out.println("Número procesado: " + number));
+
+processor.onNext(1); // No se imprime, se filtra
+processor.onNext(2); // Se imprime (2 * 2 = 4)
+processor.onNext(3); // No se imprime, se filtra
+processor.onNext(4); // Se imprime (4 * 2 = 8)
+processor.onComplete();
+```
+
+En resumen, los componentes Publisher, Subscriber, Subscription y Processor son fundamentales en la programación reactiva con Spring WebFlux. El Publisher emite elementos, el Subscriber los consume, la Subscription gestiona la comunicación entre ellos y el Processor permite transformar o filtrar los elementos antes de que sean consumidos. Estos componentes son esenciales para construir aplicaciones reactivas y aprovechar los beneficios de la programación asíncrona y basada en eventos.
+
+### Ejemplos
+
+Este es un ejemplo completo que muestra el funcionamiento de los componentes Publisher, Subscriber, Subscription y Processor en Spring WebFlux. 
+
+```java
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.FluxProcessor;
+import reactor.core.publisher.DirectProcessor;
+import org.reactivestreams.Subscriber;
+import org.reactivestreams.Subscription;
+
+public class ReactorExample {
+    public static void main(String[] args) {
+        // Crear un Publisher (Flux) que emite una secuencia de números del 1 al 5
+        Flux<Integer> numbers = Flux.just(1, 2, 3, 4, 5);
+
+        // Crear un Subscriber para procesar los números emitidos por el Publisher
+        Subscriber<Integer> subscriber = new Subscriber<Integer>() {
+            private Subscription subscription;
+
+            @Override
+            public void onSubscribe(Subscription subscription) {
+                this.subscription = subscription;
+                subscription.request(3); // Solicitar los primeros 3 números
+            }
+
+            @Override
+            public void onNext(Integer number) {
+                System.out.println("Número recibido: " + number);
+                if (number == 3) {
+                    subscription.request(2); // Solicitar 2 números más
+                }
+            }
+
+            @Override
+            public void onError(Throwable t) {
+                System.err.println("Ocurrió un error: " + t.getMessage());
+            }
+
+            @Override
+            public void onComplete() {
+                System.out.println("Procesamiento completo");
+            }
+        };
+
+        // Suscribir el Subscriber al Publisher para comenzar a recibir los números
+        numbers.subscribe(subscriber);
+
+        // Crear un FluxProcessor para filtrar y transformar los números emitidos por el Publisher
+        FluxProcessor<Integer, Integer> processor = DirectProcessor.create();
+
+        processor
+            .filter(number -> number % 2 == 0) // Filtrar los números pares
+            .map(number -> number * 2) // Duplicar los números filtrados
+            .subscribe(number -> System.out.println("Número procesado: " + number));
+
+        processor.onNext(1); // No se imprime, se filtra
+        processor.onNext(2); // Se imprime (2 * 2 = 4)
+        processor.onNext(3); // No se imprime, se filtra
+        processor.onNext(4); // Se imprime (4 * 2 = 8)
+        processor.onComplete();
+    }
+}
+```
+
+En este ejemplo, el código muestra dos casos de uso diferentes. En la primera parte, se utiliza un Publisher (Flux) para emitir una secuencia de números. Un Subscriber se suscribe al Publisher y procesa los números recibidos. El Subscriber utiliza la Subscription para solicitar un número específico de elementos y controlar el flujo de datos.
+
+En la segunda parte del ejemplo, se utiliza un FluxProcessor para filtrar y transformar los números emitidos por un Publisher. El Processor actúa como un intermediario entre el Publisher y el Subscriber, aplicando operaciones de filtrado y mapeo a los elementos antes de que sean consumidos por el Subscriber.
+
+2.
+
+Este segundo ejemplo que muestra cómo un Processor actúa como intermediario entre un Publisher y un Subscriber, utilizando cadenas en lugar de números:
+
+```java
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.FluxProcessor;
+import reactor.core.publisher.DirectProcessor;
+import org.reactivestreams.Subscriber;
+import org.reactivestreams.Subscription;
+
+public class ReactorExample {
+    public static void main(String[] args) {
+        // Crear un Publisher (Flux) que emite una secuencia de cadenas
+        Flux<String> strings = Flux.just("Hola", "Mundo", "Reactor", "es", "genial");
+
+        // Crear un FluxProcessor para transformar las cadenas emitidas por el Publisher
+        FluxProcessor<String, String> processor = DirectProcessor.create();
+
+        // Aplicar una transformación a las cadenas emitidas por el Publisher
+        Flux<String> transformed = processor.map(string -> string.toUpperCase());
+
+        // Crear un Subscriber para procesar las cadenas transformadas
+        Subscriber<String> subscriber = new Subscriber<String>() {
+            private Subscription subscription;
+
+            @Override
+            public void onSubscribe(Subscription subscription) {
+                this.subscription = subscription;
+                subscription.request(3); // Solicitar las primeras 3 cadenas
+            }
+
+            @Override
+            public void onNext(String string) {
+                System.out.println("Cadena recibida: " + string);
+                if (string.length() > 4) {
+                    subscription.request(2); // Solicitar 2 cadenas más
+                }
+            }
+
+            @Override
+            public void onError(Throwable t) {
+                System.err.println("Ocurrió un error: " + t.getMessage());
+            }
+
+            @Override
+            public void onComplete() {
+                System.out.println("Procesamiento completo");
+            }
+        };
+
+        // Suscribir el Subscriber al Flux transformado para comenzar a recibir las cadenas
+        transformed.subscribe(subscriber);
+
+        // Enviar las cadenas al Processor para que sean transformadas y emitidas al Subscriber
+        strings.subscribe(processor);
+    }
+}
+```
+
+En este ejemplo, se crea un Publisher (`strings`) que emite una secuencia de cadenas. Luego, se crea un FluxProcessor (`processor`) que actúa como intermediario entre el Publisher y el Subscriber.
+
+A continuación, se aplica una transformación a las cadenas emitidas por el Processor utilizando el método `map()`, en este caso, se convierten las cadenas a mayúsculas.
+
+Luego, se crea un Subscriber que procesa las cadenas transformadas. El Subscriber solicita un número específico de cadenas utilizando la Subscription, y en este caso, solicita las primeras 3 cadenas y luego 2 cadenas más si la longitud de la cadena es mayor a 4.
+
+Finalmente, se suscribe el Subscriber al Flux transformado para comenzar a recibir las cadenas transformadas. Y se envían las cadenas al Processor para que sean transformadas y emitidas al Subscriber.
+
+En resumen, en este ejemplo, el Processor actúa como intermediario entre el Publisher y el Subscriber, permitiendo transformar las cadenas emitidas antes de que sean consumidas por el Subscriber. Esto demuestra el flujo de datos desde el Publisher al Processor y finalmente al Subscriber, mostrando cómo el Processor juega un papel central en la manipulación de los elementos emitidos.
+
+## Conclusiones
+
+El uso de los cuatro elementos mencionados (Publishers, Processors, Subscribers y Subscriptions) es fundamental en la programación reactiva, ya que permiten implementar y gestionar flujos de datos asincrónicos de manera eficiente y flexible.
+
+La importancia de estos elementos radica en que permiten implementar una arquitectura reactiva, donde se pueden manejar flujos de datos asincrónicos de manera eficiente, escalable y resiliente. La programación reactiva se basa en la idea de que los sistemas deben ser capaces de responder de forma rápida y eficiente a los cambios y eventos en el entorno, y estos elementos brindan las herramientas necesarias para lograrlo.
+
+En conclusión, los Publishers, Processors, Subscribers y Subscriptions son elementos clave en la programación reactiva, ya que permiten implementar flujos de datos asincrónicos, gestionar la comunicación entre componentes y proporcionar un enfoque flexible y eficiente para el desarrollo de sistemas reactivos. Su uso adecuado y su comprensión son fundamentales para aprovechar al máximo los beneficios de la programación reactiva en el desarrollo de aplicaciones modernas.
 
