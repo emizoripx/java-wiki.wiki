@@ -4,7 +4,7 @@
   - [Spring Cloud OpenFeign](#spring-cloud-openfeign)
   - [Spring Cloud Config](#spring-cloud-config)
   - [Spring Cloud Gateway](#spring-cloud-gateway)
-  - [Componentes Programación Reactiva en WebFlux](#componentes-programacion-reactiva-webflux)
+  - [Componentes Programación Reactiva en WebFlux](#componentes-programación-reactiva-en-webflux)
 
 # Estereotipos de Spring
 ## @Component
