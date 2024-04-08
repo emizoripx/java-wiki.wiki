@@ -2133,6 +2133,9 @@ public class GreetingHandler {
 El método `hello` toma un objeto `ServerRequest` como argumento y devuelve un archivo `Mono<ServerResponse>`.
 El objeto `ServerRequest` representa la solicitud HTTP, mientras que `Mono<ServerResponse>` representa una respuesta asincrónica única o vacía.
 
+- `Mono` representa un flujo de cero o un solo elemento. Es similar a un Future en Java, pero con capacidades reactivas.
+- `Flux` representa un flujo de cero o más elementos.
+
 ### Paso 2: Definir una función de enrutador
 La función de enrutador es responsable de asignar las solicitudes HTTP a sus funciones de controlador correspondientes.
 Este mapeo se define en una clase anotada con `@Configuration`, lo que indica que proporciona información de configuración a Spring.
