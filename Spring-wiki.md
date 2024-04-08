@@ -4,7 +4,7 @@
   - [Spring Cloud OpenFeign](#spring-cloud-openfeign)
   - [Spring Cloud Config](#spring-cloud-config)
   - [Spring Cloud Gateway](#spring-cloud-gateway)
-  - [Componentes Programación Reactiva en WebFlux](#componentes-programación-reactiva-en-webflux)
+  - [WebFlux: Endpoints Funcionales](#webflux%3A-endpoints-funcionales)
 
 # Estereotipos de Spring
 ## @Component
@@ -2104,3 +2104,64 @@ La importancia de estos elementos radica en que permiten implementar una arquite
 
 En conclusión, los Publishers, Processors, Subscribers y Subscriptions son elementos clave en la programación reactiva, ya que permiten implementar flujos de datos asincrónicos, gestionar la comunicación entre componentes y proporcionar un enfoque flexible y eficiente para el desarrollo de sistemas reactivos. Su uso adecuado y su comprensión son fundamentales para aprovechar al máximo los beneficios de la programación reactiva en el desarrollo de aplicaciones modernas.
 
+# WebFlux: Endpoints Funcionales
+> Spring Webflux es parte del Spring Framework más grande que se ocupa de la creación de aplicaciones reactivas. En un mundo donde los modelos de ejecución asincrónica y sin bloqueo se han vuelto fundamentales para manejar una gran cantidad de conexiones simultáneas
+
+Los endpoints funcionales ofrecen un estilo más funcional para declarar rutas y manejar solicitudes, en contraste con el enfoque basado en anotaciones que se ve en Spring MVC. Este modelo enfatiza la inmutabilidad, proporcionando una forma concisa de definir la lógica de enrutamiento y manejo.
+
+### Ventajas de los endpoints funcionales
+- **Simplicidad:** los endpoints funcionales reducen el código repetitivo, lo que hace que las rutas y los controladores sean más sencillos de entender y mantener.
+- **Modularidad:** promueven un enfoque más modular, lo que permite una mejor organización del código y pruebas más sencillas.
+- **Flexibilidad:** los endpoints funcionales ofrecen una mayor flexibilidad en la forma en que se definen y manejan las rutas, lo que facilita la composición y reutilización de la lógica de ruta.
+### Implementación de endpoints funcionales
+La implementación de endpoints funcionales en Spring Webflux implica el uso de interfaces `RouterFunction` y `HandlerFunction`. A continuación  configuraremos un endpoint funcional básico.
+
+### Paso 1: Definir una función de controlador
+La función del controlador se define en una clase anotada con `@Component`, lo que la convierte en un componente administrado por Spring
+```java
+@Component
+public class GreetingHandler {
+
+    public Mono<ServerResponse> hello(ServerRequest request) {
+        return ServerResponse.ok()
+                .contentType(MediaType.TEXT_PLAIN)
+                .body(BodyInserters.fromValue("Hello, Spring Webflux"));
+    }
+}
+
+```
+El método `hello` toma un objeto `ServerRequest` como argumento y devuelve un archivo `Mono<ServerResponse>`.
+El objeto `ServerRequest` representa la solicitud HTTP, mientras que `Mono<ServerResponse>` representa una respuesta asincrónica única o vacía.
+
+### Paso 2: Definir una función de enrutador
+La función de enrutador es responsable de asignar las solicitudes HTTP a sus funciones de controlador correspondientes.
+Este mapeo se define en una clase anotada con `@Configuration`, lo que indica que proporciona información de configuración a Spring.
+```java
+@Configuration
+public class GreetingRouter {
+
+    @Bean
+    public RouterFunction<ServerResponse> route(GreetingHandler greetingHandler) {
+        return RouterFunctions.route(RequestPredicates.GET("/hello")
+                .and(RequestPredicates.accept(MediaType.TEXT_PLAIN)),
+                greetingHandler::hello);
+    }
+}
+
+```
+
+`GreetingRouter` contiene un método `route` anotado con `@Bean`, lo que significa que devuelve un bean administrado por Spring.
+> La asociación entre la ruta y su controlador es crucial para la funcionalidad de la aplicación, ya que dirige las solicitudes a la lógica adecuada para el procesamiento.
+
+Juntas, estas dos partes crean un servicio web reactivo que escucha las solicitudes GET en la `/hello` ruta y responde con un saludo de texto sin formato. El uso de `Mono` para el tipo de respuesta en la función del controlador es una parte clave del enfoque reactivo, que permite operaciones de E/S asincrónicas y sin bloqueo dentro de Spring WebFlux.
+
+Los endpoints funcionales también se pueden componer y anidar para escenarios de enrutamiento más complejos. Además, puede aplicar filtros para cuestiones transversales como registro, autenticación y métricas.
+```java
+public RouterFunction<ServerResponse> nestedRoute(GreetingHandler greetingHandler) {
+    return RouterFunctions
+            .route(...).nest(path("/api"),
+                builder -> builder.route(...).filter(...));
+}
+```
+### Conclusiones
+Los endpoints funcionales de Spring Webflux proporcionan una forma poderosa y flexible de definir servicios web reactivos. Al aprovechar el modelo de programación funcional, los desarrolladores pueden lograr mayor claridad, modularidad y eficiencia en sus aplicaciones.
