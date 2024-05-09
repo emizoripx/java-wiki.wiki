@@ -2169,3 +2169,77 @@ public RouterFunction<ServerResponse> nestedRoute(GreetingHandler greetingHandle
 ```
 ### Conclusiones
 Los endpoints funcionales de Spring Webflux proporcionan una forma poderosa y flexible de definir servicios web reactivos. Al aprovechar el modelo de programación funcional, los desarrolladores pueden lograr mayor claridad, modularidad y eficiencia en sus aplicaciones.
+
+# Spring Data R2DBC
+Spring Data R2DBC es un proyecto de Spring que proporciona soporte para acceder a bases de datos relacionales de forma reactiva utilizando R2DBC (Reactive Relational Database Connectivity). R2DBC es una especificación que proporciona una API reactiva para interactuar con bases de datos relacionales en aplicaciones Java.
+
+> A diferencia de JDBC, que es síncrono y bloqueante, R2DBC permite operaciones asincrónicas y no bloqueantes, lo que lo hace ideal para aplicaciones reactivas.
+
+## Caracteristicas Principales
+- **Reactividad:** Spring Data R2DBC permite desarrollar aplicaciones reactivas que pueden manejar un gran número de solicitudes concurrentes de manera eficiente
+- **Integración con Spring:** Al ser parte del ecosistema de Spring, Spring Data R2DBC se integra de manera transparente con otros proyectos de Spring, como Spring Boot y Spring Framework
+- **Soporte para múltiples bases de datos:** Spring Data R2DBC ofrece soporte para varias bases de datos relacionales, incluidas PostgreSQL, MySQL, Microsoft SQL Server, H2.
+-  **Programación declarativa:** Al igual que otros proyectos de Spring Data, Spring Data R2DBC permite a los desarrolladores interactuar con la base de datos de manera declarativa, lo que significa que pueden definir consultas y operaciones utilizando interfaces y métodos de repositorio sin tener que escribir código SQL manualmente.
+- **Soporte transaccional:** Spring Data R2DBC integra el soporte transaccional de Spring, lo que permite a los desarrolladores administrar transacciones de manera eficiente y garantizar la consistencia de los datos en aplicaciones reactivas.
+
+## Dependencia
+```xml
+    <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-data-r2dbc</artifactId>
+    </dependency>
+```
+
+Antes debemos habilitar el uso repositorios r2dbc
+```java
+package com.mcalvaro.webfluxfunctionalendpoints;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.data.r2dbc.repository.config.EnableR2dbcRepositories;
+
+@SpringBootApplication
+@EnableR2dbcRepositories
+public class WebfluxFunctionalEndpointsApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(WebfluxFunctionalEndpointsApplication.class, args);
+    }
+
+}
+
+```
+
+## Respositorios R2DBC
+Spring Data R2DBC nos permite crear repositorios creando interfaces extendiendo la interfaz `ReactiveCrudRepository`
+También se puede extender de la interfaz `ReactiveSortingRepository`, una extensión de `ReactiveCrudRepository`, que proporciona métodos adicionales para ordenar entidades.
+```java
+package com.mcalvaro.webfluxfunctionalendpoints.repository;
+
+import org.springframework.data.repository.reactive.ReactiveCrudRepository;
+import org.springframework.stereotype.Repository;
+
+import com.mcalvaro.webfluxfunctionalendpoints.entity.Product;
+
+@Repository
+public interface ProductRepository extends ReactiveCrudRepository<Product, Long> {
+
+}
+
+```
+
+## Manejo de Transacciones
+ReactiveTransactionManageres una abstracción de gestión de transacciones para integraciones reactivas y sin bloqueo que utiliza recursos transaccionales.
+Es una base para los métodos reactivos `@Transactional` que devuelven tipos `Publisher` y para la gestión programática de transacciones que utiliza `TransactionalOperator`.
+```java
+    @Transactional
+    public Mono<ServerResponse> create(ServerRequest request) {
+
+        Mono<Product> productMono = request.bodyToMono(Product.class);
+
+        return productMono.flatMap(product -> productRepository.save(product))
+                .flatMap(savedProduct -> ServerResponse.status(HttpStatus.CREATED).bodyValue(savedProduct));
+    }
+
+```
+
