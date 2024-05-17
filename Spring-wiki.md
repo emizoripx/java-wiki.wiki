@@ -7,6 +7,7 @@
   - [Componentes Programación Reactiva en WebFlux](#componentes-programación-reactiva-en-webflux)
   - [WebFlux: Endpoints Funcionales](#webflux-endpoints-funcionales)
   - [Spring Data R2DBC](#spring-data-r2dbc)
+  - [Security con webflux](#security-con-webflux)
 
 # Estereotipos de Spring
 ## @Component
@@ -2242,5 +2243,328 @@ Es una base para los métodos reactivos `@Transactional` que devuelven tipos `Pu
                 .flatMap(savedProduct -> ServerResponse.status(HttpStatus.CREATED).bodyValue(savedProduct));
     }
 
+```
+
+## Introducción
+
+Spring Security es un poderoso y altamente customizable framework de control de acceso.
+
+Para alinearse con la característica reactiva introducida en Spring 5, Spring Security 5 añadió un nuevo módulo llamado `spring-secuirty-webflux`.
+
+[![Image description](https://res.cloudinary.com/practicaldev/image/fetch/s--t14nioOZ--/c_limit%2Cf_auto%2Cfl_progressive%2Cq_auto%2Cw_880/https://dev-to-uploads.s3.amazonaws.com/uploads/articles/p1jr23jlorsatmykaefd.png)](https://res.cloudinary.com/practicaldev/image/fetch/s--t14nioOZ--/c_limit%2Cf_auto%2Cfl_progressive%2Cq_auto%2Cw_880/https://dev-to-uploads.s3.amazonaws.com/uploads/articles/p1jr23jlorsatmykaefd.png)
+
+Se recibe una solicitud del usuario. Se redirige al puerto del Gateway desplegado, se sustituye por el nombre del microservicio y, a continuación, van los puntos finales habituales del microservicio especificado. Por ejemplo: localhost:8888/microserviceName/users.
+
+## Configurar Spring Security
+
+Cuando se desarrolla una aplicación Spring Web, añadir lo siguiente a las dependencias de su proyecto.
+
+```xml
+<dependency>
+	<groupId>org.springframework.security</groupId>
+	<artifactId>spring-security-core</artifactId>
+</dependency>
+<dependency>
+	<groupId>org.springframework.security</groupId>
+	<artifactId>spring-security-config</artifactId>
+</dependency>
+<dependency>
+	<groupId>org.springframework.security</groupId>
+	<artifactId>spring-security-webflux</artifactId>
+</dependency>
+```
+
+Cree una clase de configuración, añada la anotación `@EnableWebFluxSecurity` para habilitar el soporte de WebFlux para la seguridad de Spring.
+
+```java
+@EnableWebFluxSecurity
+class SecurityConfig {
+
+	@Bean
+	SecurityWebFilterChain springWebFilterChain(HttpSecurity http) throws Exception {
+		return http
+			.authorizeExchange()
+				.pathMatchers(HttpMethod.GET, "/posts/**").permitAll()
+                .pathMatchers(HttpMethod.DELETE, "/posts/**").hasRole("ADMIN")
+				//.pathMatchers("/users/{user}/**").access(this::currentUserMatchesPath)
+				.anyExchange().authenticated()
+				.and()
+			.build();
+	}
+
+	private Mono<AuthorizationDecision> currentUserMatchesPath(Mono<Authentication> authentication, AuthorizationContext context) {
+		return authentication
+			.map( a -> context.getVariables().get("user").equals(a.getName()))
+			.map( granted -> new AuthorizationDecision(granted));
+	}
+
+	@Bean
+	public MapUserDetailsRepository userDetailsRepository() {
+		UserDetails rob = User.withUsername("test").password("test123").roles("USER").build();
+		UserDetails admin = User.withUsername("admin").password("admin123").roles("USER","ADMIN").build();
+		return new MapUserDetailsRepository(rob, admin);
+	}
+
+}
+```
+
+1. Utilice la anotación `@EnableWebFluxSecurity` para habilitar la seguridad de la aplicación basada en `spring-webflux`.
+2. El bean `SecurityWebFilterChain` es imprescindible para configurar los detalles de Spring Security. El bean `HttpSecurity` es de `spring-secuirty-webflux`, similar con la versión general, pero maneja `WebExhange` en lugar de `WebRequest` basado en Servlets.
+3. Se introduce una nueva interfaz `UserDetailsRepository` que está alineada con las APIs de Reactor. Por defecto, se proporciona una implementación basada en `Map` en memoria `MapUserDetailsRepository`, se la puede personalizar implementando la interfaz `UserDetailsRepository`.
+
+Arranca la aplicación y comprueba que la configuración de Spring Security funciona como se espera.
+
+```
+mvn spring-boot:run
+```
+
+Una vez iniciado, intente añadir un nuevo mensaje sin autenticación:
+
+```
+#curl -v  -X POST http://localhost:8080/posts -H "Content-Type:application/json" -d "{\"title\":\"My Post\",\"content\":\"content of My Post\"}"
+Note: Unnecessary use of -X or --request, POST is already inferred.
+* timeout on name lookup is not supported
+*   Trying ::1...
+* TCP_NODELAY set
+* Connected to localhost (::1) port 8080 (#0)
+> POST /posts HTTP/1.1
+> Host: localhost:8080
+> User-Agent: curl/7.54.1
+> Accept: */*
+> Content-Type:application/json
+> Content-Length: 42
+>
+* upload completely sent off: 42 out of 42 bytes
+< HTTP/1.1 401 Unauthorized
+< WWW-Authenticate: Basic realm="Realm"
+< Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+< Pragma: no-cache
+< Expires: 0
+< X-Content-Type-Options: nosniff
+< X-Frame-Options: DENY
+< X-XSS-Protection: 1 ; mode=block
+< content-length: 0
+<
+* Connection #0 to host localhost left intact
+```
+
+El servidor rechaza la solicitud del cliente y devuelve un error 401 (401 Unauthorized).
+
+Utilice las credenciales predefinidas **user:password** para autenticarse y vuelva a enviar la solicitud de publicación.
+
+```
+curl -v  -X POST http://localhost:8080/posts -u "user:password" -H "Content-Type:application/json" -d "{\"title\":\"My Post\",\"content\":\"content of My Post\"}"
+Note: Unnecessary use of -X or --request, POST is already inferred.
+* timeout on name lookup is not supported
+*   Trying ::1...
+* TCP_NODELAY set
+* Connected to localhost (::1) port 8080 (#0)
+* Server auth using Basic with user 'test'
+> POST /posts HTTP/1.1
+> Host: localhost:8080
+> Authorization: Basic dGVzdDp0ZXN0MTIz
+> User-Agent: curl/7.54.1
+> Accept: */*
+> Content-Type:application/json
+> Content-Length: 50
+>
+* upload completely sent off: 50 out of 50 bytes
+< HTTP/1.1 200 OK
+< transfer-encoding: chunked
+< Content-Type: application/json;charset=UTF-8
+< Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+< Pragma: no-cache
+< Expires: 0
+< X-Content-Type-Options: nosniff
+< X-Frame-Options: DENY
+< X-XSS-Protection: 1 ; mode=block
+< set-cookie: SESSION=b99124f7-c0a0-4507-b9be-34718af3d137; HTTPOnly
+<
+{"id":"59906f9d3c44060e044fb378","title":"My Post","content":"content of My Post","createdDate":[2017,8,13,23,26,21,392000000]}* Connection #0 to host localhost left intact
+```
+
+Se realiza con éxito, y devuelve el nuevo post creado.
+
+## Configurar Spring Security en aplicaciones Spring Boot 
+
+Para aplicaciones Spring Boot, añada en las dependencias del proyecto junto con `spring-boot-starter-security`.
+
+```xml
+<dependency>
+	<groupId>org.springframework.boot</groupId>
+	<artifactId>spring-boot-starter-security</artifactId>
+</dependency>
+```
+
+A continuación, añada una clase `@Configuration` para personalizar sus reglas de seguridad.
+
+```java
+@Configration
+class SecurityConfig {
+
+	@Bean
+	SecurityWebFilterChain springWebFilterChain(HttpSecurity http) throws Exception {
+		return http
+			.authorizeExchange()
+				.pathMatchers(HttpMethod.GET, "/posts/**").permitAll()
+                .pathMatchers(HttpMethod.DELETE, "/posts/**").hasRole("ADMIN")
+				//.pathMatchers("/users/{user}/**").access(this::currentUserMatchesPath)
+				.anyExchange().authenticated()
+				.and()
+			.build();
+	}
+// ...
+}
+```
+
+## Restricciones a nivel de método
+
+Como en las aplicaciones WebMvc tradicionales de Spring, puedes utilizar una anotación `@PreAuthorize("hasRole('ADMIN')")` en tus métodos para evitar la ejecución de este método si la evaluación de la expresión definida en el `PreAuthorize` es falsa.
+
+Para habilitar la seguridad a nivel de método, añade un extra `@EnableReactiveMethodSecurity` a tu clase de configuración.
+
+```java
+@EnableWebFluxSecurity
+@EnableReactiveMethodSecurity
+class SecurityConfig {
+}
+```
+
+En sus códigos de negocio, añada la anotación `@PreAuthorize("hasRole('ADMIN')")` a su método.
+
+```java
+@PreAuthorize("hasRole('ADMIN')")
+Mono<Post> delete(Long id) {
+	Post deleted = data.get(id);
+	data.remove(id);
+	return Mono.just(deleted);
+}
+```
+
+Si quieres anotaciones compatibles con Java EE/Jakarta EE, como `RolesAllowed` , etc. Añade un atributo a la anotación `@EnableGlobalMethodSecurity`.
+
+```java
+@EnableGlobalMethodSecurity(jsr250Enabled = true)
+```
+
+## Personalización de UserDetailsRepository
+
+### Cargar usuarios desde un archivo de propiedades
+
+Spring Security proporciona un `UserDetailsRepositoryResourceFactoryBean` que permite cargar usuarios desde un fichero de propiedades para crear el `UserDetailsRepository` de sus aplicaciones.
+
+```java
+@Bean
+public UserDetailsRepositoryResourceFactoryBean userDetailsService() {
+	return UserDetailsRepositoryResourceFactoryBean
+		.fromResourceLocation("classpath:users.properties");
+}
+```
+
+El contenido de _users.properties_ es similar al siguiente.
+
+```
+user=password,ROLE_USER
+admin=password,ROLE_USER,ROLE_ADMIN
+```
+
+La clave es el nombre de usuario, el valor es **password**, y sus roles.
+
+## Autenticación basada en formularios
+
+La autenticación basada en formularios es la forma más sencilla de proteger las páginas web.
+
+Por defecto Spring security detecta el tipo de contenido de la petición y decide si debe ser autenticado por un formulario de login.
+
+Por ejemplo, hay una clase `HomeController`.
+
+```java
+@Controller
+@Slf4j
+public class HomeController {
+    private final PostRepository posts;
+
+    HomeController(PostRepository posts) {
+        this.posts = posts;
+    }
+
+    @GetMapping("/")
+    public String home(final Model model) {
+
+        Flux<Post> postsAll = this.posts.findAll();
+        model.addAttribute("posts", postsAll);
+        return "home";
+    }
+}
+```
+
+Y el contenido del archivo de plantilla _home_.
+
+```html
+<!-- /WEB-INF/templates/home.ftl -->
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Simple Blog Posts</title>
+        <meta charset="UTF-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    </head>
+    <body>
+        <h1>All posts</h1>
+        <div>
+            <table>
+                <thead>
+                    <tr>
+                        <th> ID</th>
+                        <th>Title </th>
+                        <th>Content</th>
+                    </tr>
+                </thead>
+                <tbody>
+
+                        <#list posts as post>        
+                        <tr>
+                            <td>${post.id}</td>
+                            <td>${post.title}</td>
+                            <td>${post.content}</td>
+                        </tr>
+                        <#else>
+                        nothing
+                        </#list>
+
+                </tbody>
+            </table>  
+
+        </div>
+    </body>
+</html>
+```
+
+Añade una configuración sencilla para proteger la página de inicio.
+
+```java
+@Configuration
+@EnableWebFluxSecurity
+class SecurityConfig {
+
+    @Bean
+    SecurityWebFilterChain springWebFilterChain(ServerHttpSecurity http) throws Exception {
+        return http.authorizeExchange()
+                    .anyExchange().authenticated()
+//                .and()
+//                    .formLogin()
+                .and()
+                .build();
+    }
+    //...
+}
+```
+
+Por defecto, cuando se accede a la URL de inicio por defecto _http://localhost:8080/_, el `HomeController` intentará manejar la petición y renderizar la plantilla _home.flt_ en una página HTML, Spring Security invocará la autenticación basada en _form_ para proteger las _páginas web_.
+
+Por defecto, Spring Security proporciona un sencillo formulario de inicio de sesión. Alternativamente, puede personalizar el atributo del formulario de inicio de sesión o especificar una nueva página de inicio de sesión en la configuración de seguridad de Spring.
+
+```java
+.and().formLogin()...
 ```
 
