@@ -2245,6 +2245,8 @@ Es una base para los métodos reactivos `@Transactional` que devuelven tipos `Pu
 
 ```
 
+# Security con WebFlux
+
 ## Introducción
 
 Spring Security es un poderoso y altamente customizable framework de control de acceso.
