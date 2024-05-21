@@ -5,7 +5,7 @@
   - [Interfaz Queue](#interfaz-queue)
   - [Interfaz Deque](#interfaz-deque)
   - [Interfaz PriorityQueue](#interfaz-priorityqueue)
-  - [Virtual Threads](##virtual-threads)
+  - [Virtual Threads](#virtual-threads)
 
 # Interfaz Map y sus implementaciones
 
