@@ -5,7 +5,7 @@
   - [Interfaz Queue](#interfaz-queue)
   - [Interfaz Deque](#interfaz-deque)
   - [Interfaz PriorityQueue](#interfaz-priorityqueue)
-  - [Section 3](#section-3)
+  - [Virtual Threads](##virtual-threads)
 
 # Interfaz Map y sus implementaciones
 
@@ -329,17 +329,68 @@ Los elementos de la cola de prioridad se ordenan según el orden natural o media
 PriorityQueue<E> pq = nueva PriorityQueue<E>();
 ```
 
-  ## Section 3
-  <details>
-    <summary>Section 3 Menu</summary>
+# Virtual Threads
 
-    - [Subsection 3.1](#subsection-3.1)
-    - [Subsection 3.2](#subsection-3.2)
-  </details>
+> Los virtual threads (hilos virtuales) son una nueva característica de Java que aborda las limitaciones en el modelo de concurrencia tradicional de Java.
 
-  ### Subsection 3.1
-  This is the content of subsection 3.1 under section 3.
+Los Virtual Threads son una característica introducida en Java 21 como parte del Project Loom. Son hilos gestionados por la JVM y no por el sistema operativo, lo que permite crear y manejar millones de hilos de forma eficiente.
 
-  ### Subsection 3.2
-  This is the content of subsection 3.2 under section 3.
+## Comparación con Threads Tradicionales
+
+- **Threads Tradicionales:** Gestionados por el sistema operativo, costosos en términos de recursos, limitados en número.
+- **Virtual Threads:** Hilos livianos gestionados por la JVM, permitiendo una concurrencia masiva con bajo consumo de recursos.
+
+## Ventajas de Virtual Threads
+- **Escalabilidad:** Permiten manejar millones de hilos simultáneamente, ideales para aplicaciones con alta concurrencia.
+- **Simplicidad:** Facilitan la programación concurrente, eliminando la necesidad de pools de hilos.
+- **Compatibilidad:** Funcionan con las APIs estándar de Java y se integran fácilmente en el código existente.
+
+## Desventajas de Virtual Threads
+- **Tareas CPU-bound:** No son ideales para tareas que consumen intensamente la CPU, donde no ofrecen beneficios significativos sobre los hilos tradicionales.
+- **Nuevas Prácticas:** Requieren considerar nuevas prácticas de desarrollo y un cambio en la mentalidad de programación.
+
+## Características de Virtual Threads
+
+- **Creación y Manejo:** Se pueden crear fácilmente usando métodos como Thread.startVirtualThread y Thread.ofVirtual.
+- **Sin Afinidad de Procesador:** No mantienen afinidad con hilos específicos del sistema operativo.
+- **Daemon Threads:** Siempre se ejecutan como hilos daemon.
+- **Prioridad Fija:** No se puede cambiar su prioridad.
+
+## Cómo usar threads virtuales
+La clase `Thread` proporciona algunos métodos para construir con ellos instancias de un `VirtualThread`. Por ejemplo: `startVirtualThread`, crea el virtual thread y lo inicia, todo en una misma operación.
+```java
+Runnable task = () -> System.out.println("Hello World!");
+
+// Creating and starting the thread in the same operation
+Thread.startVirtualThread(task);
+```
+
+También usando el método `ofVirtual()` que devuelve un `Builder` para crear paso a paso el hilo deseado.
+```java
+
+//Creating the Virtual thread, and then Running the start method. 
+var thread = Thread.ofVirtual().start(task);
+var thread2 = Thread.ofVirtual().name("My Thread").start(task);
+```
+
+o podemos crear un virtual thread pero sin iniciarlo
+```java
+var unstartedThread = Thread.ofVirtual().unstarted();
+//... some other logic... 
+unstartedThread.started(); //Now starts the thread
+```
+## Executor Service y Virtual Threads
+Un pool de threads es una estrategia válida para reutilizar los threads de plataforma costosos para múltiples tareas, pero con los threads virtuales, que son livianos y económicos, no es necesario crear un grupo de ellos.
+**ExecutorService** es una API que proporciona algunos grupos de subprocesos en Java y se usa ampliamente en muchas aplicaciones.
+
+Si se quiere aprovechar los beneficios de los threads virtuales pero sin refactorizar el código existente mediante ExecutorService, puede utilizar la implementación VirtualThreadPerTaskExecutor. Como su nombre lo indica, crea un Executor que crea thread virtuales por Tarea, en otras palabras, no está reutilizando o “agrupando” los hilos virtuales.
+
+```java
+Runnable task = () -> System.out.println("Hello, world");
+ExecutorService executorService = Executors.newVirtualThreadPerTaskExecutor();
+executorService.execute(task);
+```
+
+## Conclusión
+La eliminación de la participación del sistema operativo en el ciclo de vida de un subproceso virtual es lo que elimina el cuello de botella de escalabilidad. Con esto, hay una reducción drástica de los requisitos de recursos para manejar múltiples procesos en competencia, dando como resultado un mayor rendimiento.
 
