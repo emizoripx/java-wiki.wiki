@@ -6,6 +6,7 @@
   - [Interfaz Deque](#interfaz-deque)
   - [Interfaz PriorityQueue](#interfaz-priorityqueue)
   - [Virtual Threads](#virtual-threads)
+  - [Sequenced Collections](#java-21-sequenced-collections)
 
 # Interfaz Map y sus implementaciones
 
