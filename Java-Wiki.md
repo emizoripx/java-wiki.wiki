@@ -394,3 +394,259 @@ executorService.execute(task);
 ## Conclusión
 La eliminación de la participación del sistema operativo en el ciclo de vida de un subproceso virtual es lo que elimina el cuello de botella de escalabilidad. Con esto, hay una reducción drástica de los requisitos de recursos para manejar múltiples procesos en competencia, dando como resultado un mayor rendimiento.
 
+# Java 21 Sequenced Collections
+
+**Desde Java 21,** "**Sequenced Collections**" **es una nueva característica añadida a las clases/interfaces Collection existentes que les permite acceder al primer y al último elemento de la misma utilizando los nuevos métodos por defecto.** La característica también nos permite obtener una vista invertida de la colección con una simple llamada a un método.
+
+Hay que tener en cuenta que el orden de encuentro no implica la posición física de los elementos. Sólo significa que un elemento está antes (más cerca del primer elemento) o después (más cerca del último elemento) del otro elemento.
+
+Profundicemos en esta nueva característica añadida desde Java 21.
+
+## 1. Qué son las Sequenced Collections?
+
+Esta nueva iniciativa [[JEP-431](https://openjdk.org/jeps/431)] introduce 3 nuevas interfaces en la jerarquía de colecciones que permiten que las clases de colecciones existentes tengan un orden de encuentro definido. El orden tendrá un primer elemento bien definido, el segundo elemento, y así sucesivamente, hasta el último elemento.
+
+Estas nuevas interfaces son:
+
+- _**[SequencedCollection](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/SequencedCollection.html)**_
+- **_[SequencedSet](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/SequencedSet.html)_**
+- _**[SequencedMap](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/SequencedMap.html)**_
+
+![](https://cr.openjdk.org/~smarks/collections/SequencedCollectionDiagram20220216.png)
+
+## 2. Motivación detrás de _Sequenced Collections_
+
+La motivación para introducir las interfaces secuenciadas es una larga demanda pendiente de métodos sencillos para obtener el primer y el último elemento de una colección. Actualmente, antes de Java 21, si queremos obtener el primer y el último elemento de una _ArrayList_ codificaríamos:
+
+*Not a Clean Code*
+
+```java
+var firstItem = arrayList.iterator().next(); 
+var lastItem = arrayList.get(arrayList.size() - 1);
+```
+
+**Con las nuevas Sequenced Collections, podemos obtener el primer y el último elemento utilizando métodos más sencillos:**
+
+*This is Clean*
+
+```java
+var firstItem = arrayList.getFirst();
+var lastItem = arrayList.getLast();
+```
+
+## 3. La interfaz _SequencedCollection_ 
+
+La interfaz **_SequencedCollection_ proporciona métodos para añadir, recuperar y eliminar elementos en cualquiera de los extremos de la colección**, junto con el método _reversed()_, que proporciona una vista con orden inverso de esta colección.
+
+Como podemos ver todos los métodos, excepto _reversed()_, son métodos por defecto y proporcionan una implementación por defecto.
+
+*SequencedCollection.java*
+
+```java
+interface SequencedCollection<E> extends Collection<E> {
+
+  // New Method
+
+  SequencedCollection<E> reversed();
+
+  // Promoted methods from Deque<E>
+
+  void addFirst(E);
+  void addLast(E);
+
+  E getFirst();
+  E getLast();
+
+  E removeFirst();
+  E removeLast();
+}
+```
+
+Por ejemplo, el siguiente programa crea una _ArrayList_ y realiza nuevas operaciones secuenciadas en esta lista.
+
+```java
+ArrayList<Integer> arrayList = new ArrayList<>();
+
+arrayList.add(1);   // List contains: [1]
+
+arrayList.addFirst(0);  // List contains: [0, 1]
+arrayList.addLast(2);   // List contains: [0, 1, 2]
+
+Integer firstElement = arrayList.getFirst();  // 0
+Integer lastElement = arrayList.getLast();  // 2
+
+List<Integer> reversed = arrayList.reversed();  
+System.out.println(reversed); // Prints [2, 1, 0]
+```
+
+Tenga en cuenta que cualquier modificación de la lista es visible en los métodos, incluida la vista inversa.
+
+```java
+// previous code ...
+
+arrayList.add(3);
+
+System.out.println( arrayList );	  //[0, 1, 2, 3]
+System.out.println( arrayList.reversed() );	//[3, 2, 1, 0]
+```
+
+## 4. La interfaz _SequencedSet_ 
+
+La interfaz _SequencedSet_ es específica de las implementaciones de _Set_ como _LinkedHashSet_. **_SequencedSet_ hereda _SequencedCollection_** y sobreescribe su método _reversed()_ y la única diferencia es que el tipo de retorno de _SequencedSet.reversed()_ es _SequencedSet_.
+
+*SequencedSet.java*
+
+```java
+interface SequencedSet<E> extends SequencedCollection<E>, Set<E> {
+
+    SequencedSet<E> reversed();
+}
+```
+
+Veamos un ejemplo de utilización de estos métodos en sets.
+
+```java
+LinkedHashSet<Integer> linkedHashSet = new LinkedHashSet<>(List.of(1, 2, 3));
+
+Integer firstElement = linkedHashSet.getFirst();   // 1
+Integer lastElement = linkedHashSet.getLast();    // 3
+
+linkedHashSet.addFirst(0);  //List contains: [0, 1, 2, 3]
+linkedHashSet.addLast(4);   //List contains: [0, 1, 2, 3, 4]
+
+System.out.println(linkedHashSet.reversed());   //Prints [5, 3, 2, 1, 0]
+```
+
+## 5. La interfaz _SequencedMap_
+
+El _SequencedMap_ es específico de las clases _Map_, como _LinkedHashMap_. No implementa la _SequencedCollection_ y proporciona sus propios métodos que aplican el orden de acceso a las entradas del mapa en lugar de elementos individuales.
+
+*SequencedMap.java*
+
+```java
+interface SequencedMap<K,V> extends Map<K,V> {
+
+  // New Methods
+
+  SequencedMap<K,V> reversed();
+
+  SequencedSet<K> sequencedKeySet();
+  SequencedCollection<V> sequencedValues();
+  SequencedSet<Entry<K,V>> sequencedEntrySet();
+
+  V putFirst(K, V);
+  V putLast(K, V);
+
+  // Promoted Methods from NavigableMap<K, V>
+  
+  Entry<K, V> firstEntry();
+  Entry<K, V> lastEntry();
+  
+  Entry<K, V> pollFirstEntry();
+  Entry<K, V> pollLastEntry();
+}
+```
+
+Las colecciones de vistas proporcionadas por los métodos _keySet()_, _values()_, _entrySet()_, _sequencedKeySet()_, _sequencedValues()_ y _sequencedEntrySet()_ reflejan el mismo orden de encuentro de los elementos. La diferencia es que los valores de retorno de los métodos _sequencedKeySet()_, _sequencedValues()_ y _sequencedEntrySet()_ son tipos secuenciados.
+
+```java
+LinkedHashMap<Integer, String> map = new LinkedHashMap<>();
+
+map.put(1, "One");
+map.put(2, "Two");
+map.put(3, "Three");
+
+map.firstEntry();   //1=One
+map.lastEntry();    //3=Three
+
+System.out.println(map);  //{1=One, 2=Two, 3=Three}
+
+Map.Entry<Integer, String> first = map.pollFirstEntry();   //1=One
+Map.Entry<Integer, String> last = map.pollLastEntry();    //3=Three
+
+System.out.println(map);  //{2=Two}
+
+map.putFirst(1, "One");     //{1=One, 2=Two}
+map.putLast(3, "Three");    //{1=One, 2=Two, 3=Three}
+
+System.out.println(map);  //{1=One, 2=Two, 3=Three}
+System.out.println(map.reversed());   //{3=Three, 2=Two, 1=One}
+```
+
+## 6. Nuevos métodos en la clase _Collections_ 
+
+La clase Collections es una clase de utilidad que contiene métodos para operaciones comunes sobre tipos de colecciones. Una de estas operaciones es convertir una colección mutable en una inmutable.
+
+Por ejemplo, el método _Collections.unmodifiableList()_ devuelve una vista no modificable de la lista especificada. Siguiendo con el mismo tema, la clase _Collections_ tiene ahora tres nuevos métodos que devuelven vistas inmutables para los nuevos tipos añadidos.
+
+```java
+Collections.unmodifiableSequencedCollection(sequencedCollection);
+Collections.unmodifiableSequencedSet(sequencedSet);
+Collections.unmodifiableSequencedMap(sequencedMap);
+```
+
+## 7. Precauciones con _UnsupportedOperationException_
+
+Las nuevas interfaces también afectan a los tipos de colección no modificables. Si intentamos utilizar las nuevas operaciones _add_ o _remove_ en una colección no modificable, nos encontraremos con la _UnsupportedOperationException_.
+
+En el siguiente ejemplo, _List_ es un tipo _no modificable_ por lo que no podemos utilizar métodos como _addFirst()_, _addLast()_ etc.
+
+```java
+List<Integer> list = List.of(1, 2, 3);
+
+//list.addLast(4);  //Exception in thread "main" java.lang.UnsupportedOperationException
+```
+
+Del mismo modo, algunas colecciones ya tienen un orden de clasificación definido, y por lo tanto los métodos que fuerzan los órdenes (por ejemplo _addFirst()_, _addLast()_ etc) no tienen sentido, invocar estos métodos lanzará _UnsupportedOperationException_.
+
+```java
+TreeSet<Integer> set = new TreeSet(List.of(1, 2, 3));
+
+// set.addFirst(4);  //Exception in thread "main" java.lang.UnsupportedOperationException
+```
+
+## 8. _NoSuchElementException_ en Collections vacías
+
+Si intentamos utilizar los métodos secuenciados en una colección vacía, obtendremos la _NoSuchElementException_, porque no hay ningún elemento presente para devolver desde el método.
+
+```java
+List<Integer> list = List.of();
+
+//list.getFirst();  //Exception in thread "main" java.lang.NoSuchElementException
+```
+
+## 9. Pitfalls
+
+Los cambios en las Sequenced Collections se han integrado bien en el marco de trabajo de colecciones, y el código que simplemente utiliza implementaciones de colecciones no se verá afectado en gran medida. Aún así, si nuestras clases implementan otras interfaces _Collection_ para crear tipos personalizados, pueden surgir algunas incompatibilidades.
+
+Por ejemplo, si las implementaciones personalizadas existentes utilizan los métodos con el mismo nombre, surgirá un conflicto de nombres y es posible que tenga que refactorizar el código al actualizar a Java 21.
+
+Del mismo modo, la interfaz _List_ y _Deque_ proporcionan anulaciones covariantes del método _reversed()_. El primer método devuelve _List_ y el otro devuelve _Deque_.
+
+Así que si la clase personalizada implementa ambas interfaces, _List_ y _Deque_, entonces empezará a fallar a partir de Java 21.
+
+```java
+class MyList implements List<T>, Deque<T> {	// This will fail in Java 21
+	
+	//...
+}
+```
+
+La solución para corregir este error es definir un nuevo método `reversed()` en la clase MyList y devolver un tipo que sea subtipo de _List_ así como de _Deque_. En nuestro caso, _MyList_ implementa ambas interfaces por lo que podemos devolverlo desde el método _reversed()_.
+
+```java
+class MyList implements List<T>, Deque<T> {	// This will work
+	
+	//...
+
+	MyList<E> reversed() {
+		// implement the reversed method
+	}
+}
+```
+
+
+## 10. Conclusión
+
+La Sequenced Collection es una gran adición para hacer el lenguaje Java más adaptable y fácil de usar para los nuevos desarrolladores. La mayoría de las colecciones Java ya tenían un orden de encuentro definido a través de iteradores, las nuevas interfaces lo hacen más oficial y proporcionan métodos de uso directo para que sea aún más fácil interactuar con los elementos de ambos extremos de una colección.
+
