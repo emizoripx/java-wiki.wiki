@@ -890,21 +890,6 @@ Puede utilizar varios patrones en una etiqueta de caso siempre que no declaren n
         }
 ```
 
-### Beneficios
-- Legibilidad Mejorada:
-
-    La sintaxis de las plantillas de cadenas hace que el código sea más legible y fácil de entender, especialmente cuando se trabaja con cadenas largas y complejas.
-- Menos Propenso a Errores:
-
-    Al eliminar la necesidad de concatenación manual de cadenas, se reducen los errores tipográficos y de lógica.
-- Seguridad de Tipo:
-
-    Las expresiones dentro de las plantillas de cadenas son evaluadas en tiempo de compilación, mejorando la seguridad del tipo y evitando errores en tiempo de ejecución.
-- Manejo Eficiente de Texto:
-
-    Las plantillas de cadenas proporcionan una manera más eficiente y limpia de construir cadenas dinámicas, especialmente en aplicaciones que requieren mucho procesamiento de texto.
-
-
 ### Unnamed Variables(Variables sin nombre)
 
 Puede utilizar la palabra clave de guión bajo (_) no solo como patrón en una lista de patrones, sino también como nombre de una variable local, excepción o parámetro lambda en una declaración cuando el valor de la declaración no es necesario. Esto se llama variable sin nombre, que representa una variable que se está declarando pero que no tiene un nombre utilizable.
