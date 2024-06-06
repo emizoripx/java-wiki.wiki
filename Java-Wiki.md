@@ -7,7 +7,7 @@
   - [Interfaz PriorityQueue](#interfaz-priorityqueue)
   - [Virtual Threads](#virtual-threads)
   - [Sequenced Collections](#java-21-sequenced-collections)
-  - [String templates, unnamed patterns and variables, record patterns y pattern matching for switch](# String templates, unnamed patterns and variables, record patterns y pattern matching for switch)
+  - [String templates, unnamed patterns and variables, record patterns y pattern matching for switch](#String-templates,-unnamed-patterns-and-variables,-record-patterns-y-pattern-matching-for-switch)
 
 # Interfaz Map y sus implementaciones
 
