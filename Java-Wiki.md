@@ -7,6 +7,7 @@
   - [Interfaz PriorityQueue](#interfaz-priorityqueue)
   - [Virtual Threads](#virtual-threads)
   - [Sequenced Collections](#java-21-sequenced-collections)
+  - [String templates, unnamed patterns and variables, record patterns y pattern matching for switch](# String templates, unnamed patterns and variables, record patterns y pattern matching for switch)
 
 # Interfaz Map y sus implementaciones
 
@@ -651,3 +652,490 @@ class MyList implements List<T>, Deque<T> {	// This will work
 
 La Sequenced Collection es una gran adición para hacer el lenguaje Java más adaptable y fácil de usar para los nuevos desarrolladores. La mayoría de las colecciones Java ya tenían un orden de encuentro definido a través de iteradores, las nuevas interfaces lo hacen más oficial y proporcionan métodos de uso directo para que sea aún más fácil interactuar con los elementos de ambos extremos de una colección.
 
+
+# String templates, unnamed patterns and variables, record patterns y pattern matching for switch
+
+## String templates
+
+Las plantillas de cadenas(String templates) es la representación en tiempo de ejecución de una plantilla de cadena o plantilla de bloque de texto en una expresión de plantilla.
+
+Las plantillas de cadenas complementan los literales de cadena y los bloques de texto existentes de Java acoplando texto literal con expresiones integradas y procesadores de plantillas para producir resultados especializados. 
+
+Una expresión incrustada es una expresión Java excepto que tiene una sintaxis adicional para diferenciarla del texto literal en la plantilla de cadena. Un procesador de plantillas combina el texto literal de la plantilla con los valores de las expresiones incrustadas para producir un resultado.
+
+> ### Nota 
+>    Esta es una función de vista previa. Una función de vista previa es una función cuyo diseño, especificación e implementación están completas, pero no son permanentes. Es posible que exista una función de vista previa en una forma diferente o que no exista en futuras versiones de Java SE. Para compilar y ejecutar código que contiene funciones de vista previa, debe especificar opciones de línea de comandos adicionales.
+
+#### Uso básico de plantillas de cadenas 
+
+```java
+String name = "Raul";
+String info = STR."Mi nombre es \{name}";
+System.out.println(info); 
+```
+El procesador de plantillas STR es uno de los procesadores de plantillas incluidos en el JDK. Realiza automáticamente la interpolación de cadenas reemplazando cada expresión incrustada en la plantilla con su valor, convertido en una cadena. El JDK incluye otros dos procesadores de plantillas:
+
+- El procesador de plantillas FMT: es como el procesador de plantillas STR excepto que acepta especificadores de formato como se define en java.util.Formatter e información local de manera similar a como en las invocaciones del método printf.
+- El procesador de plantillas RAW: no procesa automáticamente la plantilla de cadena como los procesadores de plantillas STR. Puede usarlo como ayuda para crear sus propios procesadores de plantillas. Tenga en cuenta que también puede implementar la interfaz StringTemplate.Processor para crear un procesador de plantilla.
+
+Una plantilla de cadena sigue al carácter de punto, que es una cadena que contiene una o más expresiones incrustadas. Una expresión incrustada es una expresión Java rodeada por una barra invertida y una llave de apertura (\{) y una llave de cierre }.
+
+### Expresiones integradas en plantillas de cadenas
+
+Puede utilizar cualquier expresión Java como expresión incrustada en una plantilla de cadena.
+
+Ejemplos:
+
+Las expresiones incrustadas pueden contener cadena y un caracter:
+```java
+String jugador = "r4u1";   
+char vidas = '3';
+String mensaje  = STR."El jugador \{jugador} tiene \{vidas} intentos para terminar el juego.";
+System.out.println(mensaje);
+```
+Las expresiones incrustadas pueden contener operaciones aritméticas
+```java
+double x = 10.5, y = 20.6;
+String p = STR."\{x} * \{y} = \{x * y}";
+System.out.println(p);
+```
+Como ocurre con cualquier expresión Java, las expresiones incrustadas se evalúan de izquierda a derecha. También pueden contener operadores de prefijo y postfijo.
+```java
+int index = 0;
+String data = STR."\{index++}, \{index++}, \{++index}, \{index++}, \{index}";
+System.out.println(data);
+```
+Las expresiones incrustadas pueden invocar métodos y acceder a campos.
+```java
+String message2 = STR. "Hoy es \{ getToday()
+    }, y la temperatura es de \{
+    getTemperature() } grados";
+System.out.println(message2);
+```
+una plantilla dentro de otra
+```java
+String[] a = { "X", "Y", "Z" };
+String letters = STR."\{a[0]}, \{STR."\{a[1]}, \{a[2]}"}";
+System.out.println(letters);
+```
+
+### Plantillas de cadenas multilínea
+
+Cuando especifica la plantilla para cadenas multilínea, puede usar un bloque de texto en lugar de una cadena normal. Esto le permite utilizar documentos HTML y datos JSON más fácilmente con plantillas de cadenas, como se demuestra en los siguientes ejemplos.
+
+```java
+String title = "Pagina Web Demo";
+String text = "Contenido de la pagina web";
+String webpage = STR."""
+    <html>
+      <head>
+        <title>\{title}</title>
+      </head>
+      <body>
+        <p>\{text}</p>
+      </body>
+    </html>
+    """;
+System.out.println(webpage);
+```
+```java
+String customerName    = "Java Name";
+String phone           = "72557839";
+String address         = "Av. Las Americas Nro 4563";
+String json = STR."""
+{
+    "name":    "\{customerName}",
+    "phone":   "\{phone}",
+    "address": "\{address}"
+}
+""";
+System.out.println(json);
+```
+```java
+record Circle(String name, double radius) {
+    double area() {
+        return Math.PI * Math.pow(radius, 2);// πr2
+    }
+}
+
+Circle[] zone = new Circle[] {
+    new Circle("Primer Circulo",  17.8),
+    new Circle("Segundo Circulo",  9.6),
+};
+    
+String table = STR."""
+    Descripcion\tRadio\tArea
+    \{zone[0].name}\t\t\{zone[0].radius}\t\{zone[0].area()}
+    \{zone[1].name}\t\t\{zone[1].radius}\t\{zone[1].area()}
+    Total \{zone[0].area() + zone[1].area()}
+    """;
+    
+System.out.println(table);
+```
+
+### El procesador de plantillas FMT
+El procesador de plantillas FMT es como el procesador de plantillas STR excepto que puede usar especificadores de formato que aparecen a la izquierda de una expresión incrustada. Estos especificadores de formato son los mismos que los definidos en la clase java.util.Formatter.
+
+
+```java
+String formattedTable = FormatProcessor.FMT."""
+   Descripcion\t\tRadio\tArea
+    %-12s\{zone[0].name}\t%7.2f\{zone[0].radius}\t%7.2f\{zone[0].area()}
+    %-12s\{zone[1].name}\t%7.2f\{zone[1].radius}\t%7.2f\{zone[1].area()}
+    \{" ".repeat(18)} Total %7.2f\{zone[0].area() + zone[1].area()}
+    """;  
+    
+System.out.println(formattedTable);
+```
+
+### El procesador de plantillas RAW
+
+El procesador de plantillas RAW pospone el procesamiento de la plantilla para un momento posterior. En consecuencia, puede recuperar los literales de cadena de la plantilla y los resultados de las expresiones incrustadas antes de procesarlos.
+
+Para recuperar los literales de cadena de una plantilla y los resultados de las expresiones incrustadas, llame a StringTemplate::fragments y StringTemplate::values, respectivamente. Para procesar una plantilla de cadena, llame a StringTemplate.process(StringTemplate.Processor) o StringTemplate.Processor.process(StringTemplate). También puedes llamar al método StringTemplate::interpolate, que devuelve el mismo resultado que el procesador de plantillas STR.
+
+```java
+int v = 10, w = 20;
+StringTemplate rawST = StringTemplate.RAW."\{v} mas \{w} igual \{v + w}";
+java.util.List<String> fragments = rawST.fragments();
+java.util.List<Object> values = rawST.values();
+    
+System.out.println(rawST.toString());
+    
+fragments.stream().forEach(f -> System.out.print("[" + f + "]"));
+System.out.println();
+    
+values.stream().forEach(val -> System.out.print("[" + val + "]"));
+System.out.println();
+    
+System.out.println(rawST.process(STR));
+System.out.println(STR.process(rawST));
+System.out.println(rawST.interpolate());
+```
+
+## Unnamed Patterns and Variables(Patrones y variables sin nombre)
+
+Los patrones sin nombre pueden aparecer en una lista de patrones de un patrón de registro y siempre coinciden con el componente de registro correspondiente. Puedes usarlos en lugar de un patrón tipográfico. Eliminan la carga de tener que escribir un tipo y nombre de una variable de patrón que no es necesaria en el código posterior. Las variables sin nombre son variables que se pueden inicializar pero no utilizar. Ambos se indican con el carácter de subrayado (_).
+
+> #### Nota:  
+> Esta es una función de vista previa.
+
+### Unnamed Patterns(Patrones sin nombre)
+
+Considere el siguiente ejemplo que calcula la distancia entre dos instancias de ColoredPoint:
+
+```java
+    record Point(double x, double y) {}
+    enum Color { RED, GREEN, BLUE }
+    record ColoredPoint(Point p, Color c) {}
+
+    double getDistance(Object obj1, Object obj2) {
+        if (obj1 instanceof ColoredPoint(Point p1, Color c1) &&
+            obj2 instanceof ColoredPoint(Point p2, Color c2)) {
+        return java.lang.Math.sqrt(
+            java.lang.Math.pow(p2.x - p1.x, 2) +
+            java.lang.Math.pow(p2.y - p1.y, 2));
+        } else {
+            return -1;
+        }
+    }
+```
+El ejemplo no utiliza el componente Color del registro ColoredPoint. Para simplificar el código y mejorar la legibilidad, puede omitir o eliminar los patrones de tipo Color c1 y Color c2 con el patrón sin nombre (_):
+
+```java
+    double getDistance(Object obj1, Object obj2) {
+        if (obj1 instanceof ColoredPoint(Point p1, _) &&
+            obj2 instanceof ColoredPoint(Point p2, _)) {
+        return java.lang.Math.sqrt(
+            java.lang.Math.pow(p2.x - p1.x, 2) +
+            java.lang.Math.pow(p2.y - p1.y, 2));
+        } else {
+            return -1;
+        }
+    }
+```
+Ningún valor está vinculado a la variable de patrón sin nombre. En consecuencia, la declaración resaltada en el siguiente ejemplo no es válida:
+```java
+        if (obj1 instanceof ColoredPoint(Point p1, Color _) &&
+            obj2 instanceof ColoredPoint(Point p2, Color _)) {
+            // Compiler error: the underscore keyword '_" is only allowed to
+            // declare unnamed patterns, local variables, exception parameters or
+            // lambda parameters
+            System.out.println("Color: " + _); 
+            // ...
+        }   
+```
+Puede utilizar patrones sin nombre en expresiones y declaraciones de switch:
+```java
+    sealed interface Employee permits Salaried, Freelancer, Intern { }
+    record Salaried(String name, long salary) implements Employee { }
+    record Freelancer(String name) implements Employee { }
+    record Intern(String name) implements Employee { }
+        
+    static void printSalary(Employee b) {
+        switch (b) {
+            case Salaried r   -> System.out.println("Salary: " + r.salary());
+            case Freelancer _ -> System.out.println("Other");
+            case Intern _     -> System.out.println("Other");
+        }
+    }
+```
+
+Puede utilizar varios patrones en una etiqueta de caso siempre que no declaren ninguna variable de patrón. Por ejemplo, puede reescribir la declaración de cambio anterior de la siguiente manera:
+
+```java
+        switch (b) {
+            case Salaried r              -> System.out.println("Salary: " + r.salary());
+            case Freelancer _, Intern _  -> System.out.println("Other");
+        }
+```
+
+### Beneficios
+- Legibilidad Mejorada:
+
+    La sintaxis de las plantillas de cadenas hace que el código sea más legible y fácil de entender, especialmente cuando se trabaja con cadenas largas y complejas.
+- Menos Propenso a Errores:
+
+    Al eliminar la necesidad de concatenación manual de cadenas, se reducen los errores tipográficos y de lógica.
+- Seguridad de Tipo:
+
+    Las expresiones dentro de las plantillas de cadenas son evaluadas en tiempo de compilación, mejorando la seguridad del tipo y evitando errores en tiempo de ejecución.
+- Manejo Eficiente de Texto:
+
+    Las plantillas de cadenas proporcionan una manera más eficiente y limpia de construir cadenas dinámicas, especialmente en aplicaciones que requieren mucho procesamiento de texto.
+
+
+### Unnamed Variables(Variables sin nombre)
+
+Puede utilizar la palabra clave de guión bajo (_) no solo como patrón en una lista de patrones, sino también como nombre de una variable local, excepción o parámetro lambda en una declaración cuando el valor de la declaración no es necesario. Esto se llama variable sin nombre, que representa una variable que se está declarando pero que no tiene un nombre utilizable.
+
+Las variables sin nombre son útiles cuando el efecto secundario de una declaración es más importante que su resultado.
+
+Considere el siguiente ejemplo que itera a través de los elementos de la matriz orderID con un bucle for. El efecto secundario de este bucle for es que calcula el número de elementos en los ID de pedido sin utilizar nunca la variable id del bucle:
+
+```java
+        int[] orderIDs = {34, 45, 23, 27, 15};
+        int total = 0;
+        for (int id : orderIDs) {
+            total++;
+        }
+        System.out.println("Total: " + total);
+```
+Puede utilizar una variable sin nombre para omitir la identificación de la variable no utilizada:
+```java
+        int[] orderIDs = {34, 45, 23, 27, 15};
+        int total = 0;
+        for (int _ : orderIDs) {
+            total++;
+        }
+        System.out.println("Total: " + total);
+```
+Un parámetro de excepción de un bloque catch
+```java
+static void validateNumber(String s) {
+    try {
+        int i = Integer.parseInt(s);
+        System.out.println(i + " is valid");
+    } catch (NumberFormatException _) {
+        System.out.println(s + " isn't valid");
+    }
+} 
+```
+
+## Record Patterns
+
+Puede utilizar un patrón de registro para probar si un valor es una instancia de un tipo de clase de registro y, si lo es, realizar de forma recursiva una coincidencia de patrones en los valores de sus componentes.
+
+El siguiente ejemplo prueba si obj es una instancia del registro Punto con el patrón de registro Punto(doble x, doble y):
+```java
+record Point(double x, double y) {}
+
+static void printAngleFromXAxis(Object obj) {
+    if (obj instanceof Point(double x, double y)) {
+        System.out.println(Math.toDegrees(Math.atan2(y, x)));
+    }
+}     
+```
+Este ejemplo extrae los valores x,y de obj directamente, llamando automáticamente a los métodos de acceso del registro Point.
+
+Un patrón de registro consta de un tipo y una lista de patrones de registro (posiblemente vacía). En este ejemplo, el tipo es Punto y la lista de patrones es (doble x, doble y).
+
+El siguiente ejemplo es igual que el anterior excepto que utiliza un patrón de tipo en lugar de un patrón de registro:
+```java
+    static void printAngleFromXAxisTypePattern(Object obj) {
+        if (obj instanceof Point p) {
+            System.out.println(Math.toDegrees(Math.atan2(p.y(), p.x())));
+        }
+    }   
+```
+
+### Registros genéricos
+
+Si una clase de registro es genérica, entonces puede especificar explícitamente los argumentos de tipo en un patrón de registro. Por ejemplo:
+
+```java
+record Box<T>(T t) { }
+
+    static void printBoxContents(Box<String> bo) {
+        if (bo instanceof Box<String>(String s)) {
+            System.out.println("Box contains: " + s);
+        }
+    }
+```
+
+Puede probar si un valor es una instancia de un tipo de registro parametrizado siempre que el valor pueda convertirse al tipo de registro en el patrón sin requerir una conversión sin marcar. El siguiente ejemplo no se compila:
+
+```java
+    static void uncheckedConversion(Box bo) {
+        // error: Box cannot be safely cast to Box<String>
+        if (bo instanceof Box<String>(var s)) {
+            System.out.println("String " + s);
+        }
+    }    
+```
+
+### Inferencia de tipos
+
+Puede utilizar var en la lista de componentes del patrón de registro. En el siguiente ejemplo, el compilador deduce que las variables de patrón xey son de tipo doble:
+
+```java
+    static void printAngleFromXAxis(Object obj) {
+        if (obj instanceof Point(var x, var y)) {
+            System.out.println(Math.toDegrees(Math.atan2(y, x)));
+        }
+    }     
+```
+
+El compilador puede inferir el tipo de argumentos de tipo para patrones de registro en todas las construcciones que aceptan patrones: declaraciones de cambio, expresiones de cambio y expresiones de instancia de.
+
+El siguiente ejemplo es equivalente a printBoxContents. El compilador infiere su argumento de tipo y variable de patrón: Box(var s) se infiere como Box<String>(String s)
+
+```java
+    static void printBoxContentsAgain(Box<String> bo) {
+        if (bo instanceof Box(var s)) {
+            System.out.println("Box contains: " + s);
+        }
+    } 
+```
+
+## Pattern Matching for switch
+
+Una instrucción switch transfiere el control a una de varias declaraciones o expresiones, dependiendo del valor de su expresión selectora. En versiones anteriores, la expresión del selector debe evaluarse como un número, cadena o constante de enumeración, y las etiquetas de caso deben ser constantes. Sin embargo, en esta versión, la expresión del selector puede ser cualquier tipo de referencia o un tipo int, pero no un tipo long, flotante, doble o booleano, y las etiquetas de casos pueden tener patrones. En consecuencia, una declaración o expresión switch puede probar si su expresión selectora coincide con un patrón, lo que ofrece más flexibilidad y expresividad en comparación con probar si su expresión selectora es exactamente igual a una constante.
+
+Consideremos el siguiente código que calcula el perímetro de ciertas formas de la sección Coincidencia de patrones para la instancia del Operador:
+
+```java
+interface Shape { }
+record Rectangle(double length, double width) implements Shape { }
+record Circle(double radius) implements Shape { }
+
+    public static double getPerimeter(Shape s) throws IllegalArgumentException {
+        if (s instanceof Rectangle r) {
+            return 2 * r.length() + 2 * r.width();
+        } else if (s instanceof Circle c) {
+            return 2 * c.radius() * Math.PI;
+        } else {
+            throw new IllegalArgumentException("Unrecognized shape");
+        }
+    }
+```
+
+Puede reescribir este código para usar una expresión de patrón switch de la siguiente manera:
+
+```java
+    public static double getPerimeter(Shape s) throws IllegalArgumentException {
+        return switch (s) {
+            case Rectangle r -> 2 * r.length() + 2 * r.width();
+            case Circle c    -> 2 * c.radius() * Math.PI;
+            default          -> throw new IllegalArgumentException("Unrecognized shape");
+        };
+    }
+```
+
+El siguiente ejemplo utiliza una declaración de cambio en lugar de una expresión switch:
+
+```java
+    public static double getPerimeter(Shape s) throws IllegalArgumentException {
+        switch (s) {
+            case Rectangle r: return 2 * r.length() + 2 * r.width();
+            case Circle c:    return 2 * c.radius() * Math.PI;
+            default:          throw new IllegalArgumentException("Unrecognized shape");
+        }
+    }
+```
+### Tipo de expresión del selector
+El tipo de expresión de selector puede ser un tipo primitivo integral o cualquier tipo de referencia, como en los ejemplos anteriores. La siguiente expresión de cambio coincide con la expresión del selector obj con patrones de tipo que involucran un tipo de clase, un tipo de enumeración, un tipo de registro y un tipo de matriz:
+
+```java
+record Point(int x, int y) { }
+enum Color { RED, GREEN, BLUE; }
+
+    static void typeTester(Object obj) {
+        switch (obj) {
+            case null     -> System.out.println("null");
+            case String s -> System.out.println("String");
+            case Color c  -> System.out.println("Color with " + c.values().length + " values");
+            case Point p  -> System.out.println("Record class: " + p.toString());
+            case int[] ia -> System.out.println("Array of int values of length" + ia.length);
+            default       -> System.out.println("Something else");
+        }
+    }
+```
+#### Cláusulas When
+Puede agregar una expresión booleana justo después de una etiqueta de patrón con una cláusula when. Esto se llama etiqueta de patrón protegido. La expresión booleana en la cláusula when se llama guardia. Un valor coincide con una etiqueta de patrón protegido si coincide con el patrón y, de ser así, la protección también se evalúa como verdadera. Considere el siguiente ejemplo:
+
+```java
+    static void test(Object obj) {
+        switch (obj) {
+            case String s:
+                if (s.length() == 1) {
+                    System.out.println("Short: " + s);
+                } else {
+                    System.out.println(s);
+                }
+                break;
+            default:
+                System.out.println("Not a string");
+        }
+    }
+```
+
+Puede mover la expresión booleana s.length == 1 justo después de la etiqueta del caso con una cláusula when:
+
+```java
+    static void test(Object obj) {
+        switch (obj) {
+            case String s when s.length() == 1 -> System.out.println("Short: " + s);
+            case String s                      -> System.out.println(s);
+            default                            -> System.out.println("Not a string");
+        }
+    }
+```
+## En conclusion
+
+1. **String Templates**:
+    Introduce una nueva forma de construir cadenas de texto utilizando una sintaxis especial que permite incluir variables y expresiones directamente en las cadenas.
+    - **Beneficios**:
+        - Mejora la legibilidad y la claridad del código.
+        - Reduce los errores comunes asociados con la concatenación de cadenas.
+        - Facilita la construcción de cadenas complejas de manera eficiente y segura.
+2. **Unnamed Patterns and Variables**:
+    Permite omitir nombres de variables y patrones cuando no se necesitan, utilizando el guion bajo (_).
+    - **Beneficios**:
+        - Reduce el desorden y las advertencias sobre variables no utilizadas.
+        - Mejora la claridad del código al indicar explícitamente que ciertos valores se están ignorando.
+        - Proporciona una sintaxis más flexible y concisa para coincidencia de patrones y manejo de variables temporales.
+3. **Record Patterns**:
+    Introduce la deconstrucción de registros directamente en las declaraciones, lo que facilita el acceso a los datos contenidos en los registros.
+    - **Beneficios**:
+        - Simplifica el acceso a los componentes de los registros.
+        - Mejora la seguridad de tipo y la claridad del código.
+        - Proporciona una sintaxis más limpia y mantenible para trabajar con datos inmutables.
+4. **Pattern Matching for switch**:
+    Permite usar coincidencia de patrones en las declaraciones y expresiones switch, simplificando las verificaciones de tipo y haciendo el código más conciso y legible.
+    - **Beneficios**:
+        - Mejora la concisión y la claridad del código.
+        - Proporciona seguridad de tipo mejorada.
+        - Facilita el mantenimiento y la evolución del código.
+
+Finalmente estas características mejoras hacen que el código sea más fácil de leer, entender y mantener a largo plazo.
